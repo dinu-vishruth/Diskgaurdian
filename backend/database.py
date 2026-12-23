@@ -49,6 +49,14 @@ class Store:
             for row in db.execute("SELECT id FROM proposals WHERE status='executing'").fetchall():
                 self.event("interrupted", row["id"], review_destination=True)
             db.execute("UPDATE proposals SET status='interrupted' WHERE status='executing'")
+            for row in db.execute(
+                "SELECT id FROM proposals WHERE json_extract(data,'$.partial_recovery.status')='executing'"
+            ).fetchall():
+                db.execute(
+                    "UPDATE proposals SET data=json_set(data,'$.partial_recovery.status','interrupted') WHERE id=?",
+                    (row["id"],),
+                )
+                self.event("partial_interrupted", row["id"])
             for row in db.execute("SELECT id FROM cache_receipts WHERE status='executing'").fetchall():
                 self.event("cache_interrupted", row["id"])
             db.execute("UPDATE cache_receipts SET status='interrupted' WHERE status='executing'")

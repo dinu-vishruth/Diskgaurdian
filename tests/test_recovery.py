@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from backend.api import create_app
 from backend.database import Store
 from backend.executor import Approvals
+from backend.partials import PartialDecision, ReviewPartial
 from backend.recovery import InspectRequest, inspect_transfer
 from backend.scanner import Item
 from backend.service import Guardian
@@ -97,6 +98,16 @@ def test_process_termination_and_restart(store, disks, settings, phase):
         with pytest.raises(ValueError):
             a.decide(key, "approved")
         assert a.read(key)[0]["status"] == "interrupted"
+        if phase in ("partial", "copy_verified"):
+            # A fresh review after an actual process exit can only finish as a copy.
+            g = Guardian(restarted, lambda: disks)
+            review = g.partials.preview(ReviewPartial(id=key, allow_local_read=True))
+            result = g.partials.decide(
+                PartialDecision(id=key, review=review.review, action="finish_copy", confirmed=True)
+            )
+            assert result.status == "verified"
+            assert p.read_bytes() == Path(report.destination.path).read_bytes() == data
+            assert a.read(key)[0]["status"] == "interrupted"
         restarted.prune(0, True)
         assert not restarted.rows("SELECT * FROM transfer_journal")
     finally:

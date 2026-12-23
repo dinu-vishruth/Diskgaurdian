@@ -51,6 +51,15 @@ def validate_destination(dest, folder, disk, item, settings, pending=()):
         raise ValueError("Insufficient destination headroom")
 
 
+def require_absent(path):
+    # lexists() also returns False on access errors. Only a missing entry proves absence.
+    try:
+        os.lstat(path)
+    except FileNotFoundError:
+        return
+    raise ValueError("Expected an absent file")
+
+
 def digest(file, activity=None, phase=None):
     file.seek(0)
     hasher = hashlib.sha256()
@@ -145,8 +154,9 @@ def relocate_approved_file(
                     except OSError:
                         record("partial_retained")
                 raise
-    if remove and os.path.lexists(p):
-        raise ValueError("Could not confirm source removal")
+    if remove:
+        with windows.pin(source.root, p.parent):
+            require_absent(p)
     receipt = Item.read(dest, check_path(disk.root, dest))
     if receipt.identity != committed_identity or receipt.size != item.size:
         raise ValueError("Destination receipt unavailable. Review both locations.")

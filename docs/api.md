@@ -27,7 +27,9 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 | POST /api/plans/queue | Preview id and distinct identities from that snapshot. Creates only pending moves. Returns all operation IDs and estimated_bytes or rolls the whole request back. |
 | GET /api/transfers/current | Null when idle. Otherwise returns id, phase, completed and total bytes for the current phase, and cancelling. |
 | POST /api/transfers/cancel | Exact active id. Requests cooperative cancellation until the finalization boundary. Check the stored outcome. A 409 means no matching cancellable transfer. |
-| POST /api/transfers/inspect | Exact retained id and optional boolean verify. Defaults to metadata only. True explicitly requests a local read of the recorded destination for integrity comparison. No raw digest is returned. |
+| POST /api/transfers/partial/preview | Supply the retained operation `id` and `allow_local_read: true`. Compare the complete original and all existing temporary bytes. Returns paths, metadata, remaining bytes, allowance, `can_finish`, expiration and a single-use `review` ID. |
+| POST /api/transfers/partial/decide | Supply the operation `id`, exact `review`, `action` of `finish_copy` or `discard_partial` and `confirmed: true`. Returns a separate receipt. Neither choice removes the original. |
+| POST /api/transfers/inspect | Exact retained id and optional boolean verify. Defaults to metadata only. True explicitly requests a local read of the recorded destination for integrity comparison. No raw digest is returned. The can_review_partial flag indicates whether to offer a separate consented comparison. |
 | POST /api/propose | Drive, indexed identity, target drive and required boolean remove. Returns a pending operation ID. The server constructs the path. |
 | POST /api/decide | Exact ID and action. Choices are approved, rejected, skipped, protect_file, protect_folder or restore. Restore creates a new pending operation. |
 | GET /api/maintenance | All active and suspended rules and up to 100 recent receipts. Excludes private fingerprints. |
@@ -45,6 +47,12 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 Maintenance never accepts a path, pattern or hash from the caller. Treat only a receipt with `status` equal to `verified` as a confirmed removal. A rule response indicates permission only. On connection loss check History before requesting another preview. See [cleanup semantics](cleanup.md).
 
 Recovery plan preview IDs are single use. They expire after ten minutes and can be evicted sooner. Request a new preview after any queue error. The server accepts no client-supplied paths, byte amounts or permissions in a preview or queue request. Each reviewed move still needs its own authenticated decision. The UI sends a sequence of decisions for a confirmed batch and stops if an item does not verify. See [recovery semantics](recovery.md).
+
+## Partial recovery
+
+[Recovery reviews](partials.md) last at most ten minutes and accept no paths or caller-supplied file IDs. After a dropped connection inspect the existing receipt first. Use the original operation ID for progress and cancellation. The comparison phase is `checking_partial`. Finalization cannot be cancelled.
+
+The latest recovery outcome appears as `partial_recovery` on the original proposal. Only `verified` confirms completion. Other statuses include executing, failed, cancelled, uncertain and interrupted. `verified_removed` counts discarded temporary bytes on the destination only. `free_delta` is the signed change in destination free space and can be null. The original transfer status is unchanged.
 
 ## Forecast fields
 

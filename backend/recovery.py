@@ -11,6 +11,7 @@ from pydantic import Field
 from . import windows
 from .config import Strict
 from .executor import digest, same_source
+from .partials import eligible
 from .policy import assert_personal, classify
 from .scanner import Item, check_path
 from .transfers import Operation
@@ -35,6 +36,7 @@ class Inspection(Operation):
     partial: Observation | None
     verification: Literal["unavailable", "available", "verified", "mismatch", "blocked"]
     guidance: str
+    can_review_partial: bool = False
 
 
 def observe(disks, letter, volume, path, *, original=None, identity=None, expected=None):
@@ -113,7 +115,18 @@ def inspect_transfer(approvals, request: InspectRequest) -> Inspection:
                     verification = "verified" if value == checkpoint["digest"] else "mismatch"
             except (ValueError, OSError):
                 verification = "blocked"
-    if verification == "mismatch":
+    can_review = bool(
+        eligible(row, data, checkpoint)
+        and source.state == "matched"
+        and destination.state == "missing"
+        and partial
+        and partial.state == "matched"
+        and partial.size
+        and partial.size <= item.size
+    )
+    if can_review:
+        guidance = "The temporary file has the recorded ID. A separate local comparison can check whether it is safe to finish as a copy or discard."
+    elif verification == "mismatch":
         guidance = "Destination content differs from the verified transfer. Preserve both locations and check your backup."
     elif source.state in {"offline", "volume_changed"} or destination.state in {
         "offline",
@@ -146,4 +159,5 @@ def inspect_transfer(approvals, request: InspectRequest) -> Inspection:
         partial=partial,
         verification=verification,
         guidance=guidance,
+        can_review_partial=can_review,
     )

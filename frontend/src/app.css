@@ -276,3 +276,13 @@ button.destructive:hover:not(:disabled){background:#862b27;color:white;border-co
 .warning-preference{font-size:13px;color:var(--soft)}
 .warning-preference .grow{min-width:min(180px,100%)}
 @media(max-width:970px){.forecast-layout{grid-template-columns:1fr;gap:20px}}
+
+.partial-consent{display:flex;flex-direction:column;align-items:flex-start;gap:14px}
+.partial-review{margin-top:0}
+.partial-review .entry p{margin:3px 0}
+.partial-review .toggle{align-items:flex-start}
+.partial-review .toggle small{margin-top:4px}
+.partial-outcome small{margin-top:6px}
+.partial-outcome h3{font-size:15px}
+.partial-outcome svg{color:var(--green)}
+.partial-outcome:has(.ERROR) svg{color:var(--danger)}

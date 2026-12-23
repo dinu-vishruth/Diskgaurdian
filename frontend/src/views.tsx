@@ -468,8 +468,8 @@ export function Records({
       </div>)}
       {!d.reports.length && <p>No reports retained.</p>}
     </div>)}
-    {shown.some(p=>p.status==='interrupted')&&<div className="notice">
-      <TriangleAlert/><div><b>Interrupted transfer detected</b><p>Use Inspect transfer to check both locations. DiskGuardian will never replay a move.</p></div>
+    {shown.some(p=>p.status==='interrupted'&&p.partial_recovery?.status!=='verified')&&<div className="notice">
+      <TriangleAlert/><div><b>Interrupted transfer detected</b><p>Use Inspect transfer to check both locations. A matching temporary file can be reviewed separately. A move never restarts automatically.</p></div>
     </div>}
     <div className="title row wrap">
       <h2 className="grow">Operations</h2>
@@ -490,7 +490,7 @@ export function Records({
     <p className="break">Destination　{p.destination}</p>
     <p>{p.reason} · {when(p.at)} · Estimated source recovery {bytes(p.impact)}</p>
     {p.status === 'verified' && <p>Verified logical bytes removed {bytes(p.verified_logical || 0)} · Observed free-space change {bytes(p.free_delta || 0)}</p>}
-    {p.error && <p className="warn">
+    {p.error && p.partial_recovery?.status!=='verified' && <p className="warn">
       {p.error}
     </p>}
     {!history && <>
@@ -507,7 +507,7 @@ export function Records({
           }))}>Open folder</button>}
       </div>
     </>}
-    {history && ['verified','interrupted','cancelled','failed'].includes(p.status) && <TransferReview operation={p} run={run}/>}
+    {history && ['verified','interrupted','cancelled','failed'].includes(p.status) && <TransferReview operation={p} run={run} track={track} refresh={()=>refresh(x=>x+1)}/>}
     {history && p.status === 'verified' && p.action === 'move' && !p.restore && <button disabled={deciding} onClick={() => decide([p], 'restore')}>Review return transfer</button>}
   </section>)}
   {history && <>

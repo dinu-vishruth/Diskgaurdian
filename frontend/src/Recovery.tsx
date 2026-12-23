@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from 'react'
 import { ArrowRight, ArrowRightLeft, CheckCircle2, File, HardDrive, Info, ShieldCheck, Target, TriangleAlert } from 'lucide-react'
 import { api, bytes, label, name, when, type Proposal, type Run } from './shared'
+import { PartialControls, RecoveryOutcome } from './PartialRecovery'
 import type { Props } from './views'
 
 export type Choice = {
@@ -208,6 +209,7 @@ export function Planner({data,d,run,nav}:Props) {
 type Observation={path:string,state:string,size:number|null}
 export type Inspection={
   id:string,phase:string,source:Observation,destination:Observation,partial:Observation|null,
+  can_review_partial?:boolean
   guidance:string,verification:'unavailable'|'available'|'verified'|'mismatch'|'blocked'
 }
 
@@ -228,7 +230,9 @@ export function Findings({result}: {result:Inspection}){
   </div>
 }
 
-export function TransferReview({operation:p,run}:{operation:Proposal,run:Run}){
+export function TransferReview({operation:p,run,track,refresh}:{
+  operation:Proposal, run:Run, track:(id?:string)=>void, refresh:()=>void
+}){
   const [result,set]=useState<Inspection>()
   const [busy,working]=useState(false)
   function inspect(verify:boolean){
@@ -241,11 +245,14 @@ export function TransferReview({operation:p,run}:{operation:Proposal,run:Run}){
     })
   }
   return <>
+    {p.partial_recovery&&<RecoveryOutcome receipt={p.partial_recovery}/>}
     <div className="row wrap">
       <button disabled={busy} onClick={()=>inspect(false)}>Inspect transfer</button>
       {result?.verification==='available'&&<button onClick={()=>inspect(true)}>Verify destination contents</button>}
     </div>
     {result&&<Findings result={result}/>}
+    {result?.can_review_partial&&p.partial_recovery?.status!=='verified'&&
+      <PartialControls id={p.id} run={run} track={track} close={()=>{set(undefined);refresh()}}/>}
   </>
 }
 
@@ -272,7 +279,7 @@ export function TransferProgress({id}:{id:string}){
   }
   return <div className="notice transfer-progress" role="status">
     <div className="grow">
-      <b>{status?label(status.phase):'Preparing transfer'}</b>
+      <b>{status?.phase==='checking_partial'?'Comparing the original and temporary copy':status?label(status.phase):'Preparing transfer'}</b>
       {status&&<><progress aria-label="Current phase" max={status.total||1} value={status.completed}/>
       <small>{bytes(status.completed)} of {bytes(status.total)} in this phase</small></>}
       {message&&<p>{message}</p>}

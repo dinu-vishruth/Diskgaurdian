@@ -32,6 +32,7 @@ def source():
         ROOT / name
         for name in [
             "pyproject.toml",
+            "uv.lock",
             "launch.py",
             "README.md",
             ".gitignore",

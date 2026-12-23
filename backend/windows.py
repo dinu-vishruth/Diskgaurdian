@@ -5,6 +5,7 @@ from __future__ import annotations
 import ctypes as c
 import msvcrt
 import os
+import re
 from contextlib import ExitStack, contextmanager
 from ctypes import wintypes as w
 from pathlib import Path
@@ -79,17 +80,20 @@ def check_metadata(path):
 
 
 @contextmanager
-def exclusive(p, *, new=False, remove=False):
+def exclusive(p, *, new=False, remove=False, resume=False):
+    if resume and (new or remove or not re.fullmatch(r"\.guardian-[a-f0-9]{32}\.partial", p.name)):
+        raise ValueError("Only a recorded temporary copy can be resumed")
+    writable = new or resume
     h = open_handle(
-        p, 0x80000000 | (0x40010000 if new else 0x10000 if remove else 0), 0, 1 if new else 3
+        p, 0x80000000 | (0x40010000 if writable else 0x10000 if remove else 0), 0, 1 if new else 3
     )
     try:
         verify_handle(h, p)
-        fd = msvcrt.open_osfhandle(h, os.O_BINARY | (os.O_RDWR if new else os.O_RDONLY))
+        fd = msvcrt.open_osfhandle(h, os.O_BINARY | (os.O_RDWR if writable else os.O_RDONLY))
     except BaseException:
         k.CloseHandle(h)
         raise
-    with os.fdopen(fd, "r+b" if new else "rb", buffering=0) as file:
+    with os.fdopen(fd, "r+b" if writable else "rb", buffering=0) as file:
         if not new:
             check_streams(h)
         yield file

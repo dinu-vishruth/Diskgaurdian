@@ -20,6 +20,7 @@ from .duplicates import CompareRequest, Comparison, compare_pair
 from .forecast import Forecast
 from .insights import Insights, insights
 from .maintenance import CacheDecision, CleanupState, InspectCache, Preview, Receipt, Rule
+from .partials import PartialDecision, PartialPreview, PartialReceipt, ReviewPartial
 from .planner import Plan, PreviewRequest, QueueRequest, QueueResult
 from .policy import classify
 from .providers import LLMProvider, ProviderStatus, ProviderTest, dpapi
@@ -66,7 +67,7 @@ def error(status, message):
 
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.6.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.7.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
@@ -277,6 +278,16 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
         with g.gate():
             return inspect_transfer(g.approvals, body)
 
+    @app.post("/api/transfers/partial/preview")
+    def partial_preview(body: ReviewPartial) -> PartialPreview:
+        with g.gate():
+            return g.partials.preview(body)
+
+    @app.post("/api/transfers/partial/decide")
+    def partial_decide(body: PartialDecision) -> PartialReceipt:
+        with g.gate():
+            return g.partials.decide(body)
+
     @app.post("/api/decide")
     def decide(body: Decision):
         with g.gate():
@@ -340,6 +351,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
             store.prune(0, True)
             g.planner.clear()
             g.maintenance.clear()
+            g.partials.clear()
             g.chat.clear()
             return {"cleared": True}
 

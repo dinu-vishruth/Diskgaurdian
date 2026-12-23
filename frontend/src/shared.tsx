@@ -1,3 +1,4 @@
+import type { PartialReceipt } from './PartialRecovery';
 import type { Forecast } from './Forecast';
 import { HardDrive, Check } from 'lucide-react';
 export type Totals = Record<string, number>;
@@ -114,6 +115,7 @@ export type Proposal = {
   error?: string;
   free_delta?: number;
   verified_logical?: number;
+  partial_recovery?: PartialReceipt;
 };
 export type Page = 'Overview' | 'Storage explorer' | 'Recovery planner' | 'AI assistant' | 'Approvals' | 'Cleanup' | 'History' | 'Settings';
 export type Nav = (page: Page, section?: 'limits') => void;

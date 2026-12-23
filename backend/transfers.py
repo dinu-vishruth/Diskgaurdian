@@ -16,7 +16,7 @@ class Operation(Strict):
 
 
 class Progress(Operation):
-    phase: Literal["copying", "checking_source", "checking_copy", "finalizing"]
+    phase: Literal["copying", "checking_source", "checking_partial", "checking_copy", "finalizing"]
     completed: int
     total: int
     cancelling: bool = False
@@ -35,9 +35,9 @@ class TransferActivity:
         with self._lock:
             return self._state.model_copy() if self._state else None
 
-    def start(self, key, size):
+    def start(self, key, size, phase="copying"):
         with self._lock:
-            self._state = Progress(id=key, phase="copying", completed=0, total=size)
+            self._state = Progress(id=key, phase=phase, completed=0, total=size)
 
     def cancel(self, key):
         with self._lock:

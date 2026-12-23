@@ -36,7 +36,7 @@ If Windows restarts, a drive disconnects or the app reports an interruption, pre
 | The destination passes verification and the original is absent | Preserve and back up the verified copy. Inspection does not rewrite the original outcome. |
 | Both files exist, verification fails or the result is uncertain | Keep both. Check your independent backup before taking further action. |
 
-No interrupted operation is replayed. Inspection never deletes, overwrites or promotes a temporary file. A successful inspection leaves an interrupted record marked interrupted. A verified move supports a separately approved **Review return transfer** if the original folder remains usable and the original name is free. A saved fingerprint, when available, must still match. Clearing history or letting the receipt expire can remove access to these checks and returns.
+No interrupted operation is replayed. Inspection never deletes, overwrites or promotes a temporary file. In 0.7, a separate [partial recovery review](partials.md) can finish a verified copy or discard a matching temporary file with fresh consent. A successful inspection leaves an interrupted record marked interrupted. A verified move supports a separately approved **Review return transfer** if the original folder remains usable and the original name is free. A saved fingerprint, when available, must still match. Clearing history or letting the receipt expire can remove access to these checks and returns.
 
 ## Decision record 11 · Bounded local planning and a durable transfer journal
 

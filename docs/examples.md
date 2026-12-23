@@ -17,3 +17,7 @@ An operator explicitly approved moving a synthetic 3 GB recording to another ide
 ## Changed source
 
 An installer archive grew after proposal creation. The identity check observed a different length and expired the proposal. No transfer ran. A new scan and new review are needed.
+
+## Interrupted move recovered as a copy
+
+A synthetic 10 GB move stopped with 7 GB recorded on the destination drive. Metadata inspection found the original file, the expected temporary identity and an unused final name. The user permitted local comparison. All 7 GB matched and the destination had 5 GB available after reservations and its trigger. A new approval authorized finishing the copy. DiskGuardian wrote the remaining 3 GB, verified the entire file and confirmed the final name. The receipt showed a verified copy and zero source bytes recovered. The original move remained interrupted.

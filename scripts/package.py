@@ -69,6 +69,9 @@ def package(target):
         "typing-inspection",
         "uvicorn",
     ]
+    # Newer locked FastAPI builds import the OpenTelemetry API. No exporter is installed.
+    if any(req.lower().startswith("opentelemetry-api") for req in metadata.requires("fastapi") or []):
+        packages.append("opentelemetry-api")
     inventory = []
     for name in packages:
         dist = metadata.distribution(name)

@@ -23,15 +23,17 @@ def run():
     root = Path(__file__).resolve().parents[1]
     sys.path.insert(0, str(root))
     from backend.config import Settings, Watch
-    from backend.database import Store
+    from backend.database import Store, uid
     from backend.dialog import Ask, SaveSearch
     from backend.duplicates import CompareRequest, compare_pair
     from backend.insights import insights
     from backend.monitoring import Disk, discover
+    from backend.partials import PartialDecision, ReviewPartial
     from backend.planner import PreviewRequest, QueueRequest
     from backend.recovery import InspectRequest, inspect_transfer
-    from backend.scanner import check_path
+    from backend.scanner import Item, check_path
     from backend.service import Guardian
+    from backend.transfers import Journal
 
     with ExitStack() as stack:
         roots = []
@@ -125,9 +127,29 @@ def run():
         assert compare_pair(g, pair).outcome == "identical"
         assert g.refresh("C", pair.identities[0], report)["refreshed"]
         assert source.read_bytes() == twin.read_bytes() == content
+        # Simulate two interrupted attempts, strictly inside the disposable transfer roots.
+        for action, original in [("finish_copy", source), ("discard_partial", twin)]:
+            key = g.approvals.propose(store.settings().drives[0], Item.read(original), "D", True)
+            final = destination.with_name(original.name)
+            part = final.with_name(".guardian-" + uid() + ".partial")
+            with part.open("xb") as f:
+                f.write(content[:30000])
+            Journal(store, key).record("copying", partial=str(part), identity=Item.read(part).identity)
+            with store.tx() as db:
+                db.execute("UPDATE proposals SET status='interrupted' WHERE id=?", (key,))
+            with g.gate():
+                review = g.partials.preview(ReviewPartial(id=key, allow_local_read=True))
+                result = g.partials.decide(
+                    PartialDecision(id=key, review=review.review, action=action, confirmed=True)
+                )
+            assert result.status == "verified" and not part.exists() and original.read_bytes() == content
+            if action == "finish_copy":
+                assert final.read_bytes() == content and result.verified_removed == 0
+            else:
+                assert not final.exists() and result.verified_removed == 30000
         count = len({os.lstat(p).st_dev for p in roots})
         print(
-            f"Passed offline assistant, saved search, plan, approval, move, content verification, return, duplicate comparison and folder refresh using {count} NTFS volume(s)"
+            f"Passed offline assistant, saved search, plan, approval, move, content verification, return, duplicate comparison, folder refresh and partial recovery using {count} NTFS volume(s)"
         )
 
 

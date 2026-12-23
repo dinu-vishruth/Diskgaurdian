@@ -2,9 +2,13 @@
 
 A local Windows storage investigator with a React dashboard, SQLite history, bounded diagnostic tools and individually reviewed NTFS transfers. The app works offline. You supply every drive’s trigger and recovery target.
 
-**Release status — 0.6.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
+**Release status — 0.7.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
 
-## New in 0.6.0
+## New in 0.7.0
+
+[Interrupted transfer recovery](docs/partials.md) lets you compare a recorded temporary file with its original. In **History → Inspect transfer**, choose whether to finish a verified copy, discard only the matching temporary file or leave both untouched. Each action requires a fresh review. The source is always retained. **Discard permanently removes the temporary file and bypasses the Recycle Bin.**
+
+## Forecasts introduced in 0.6.0
 
 [Capacity forecasts](docs/forecast.md) estimate when a drive will reach your trigger and when it might fill. Overview shows a range of scenarios, recent prediction errors and a calculator for one-time changes. Ask the assistant when you might run out of space. These estimates work offline with capacity samples alone.
 
@@ -44,10 +48,10 @@ The portable build is unsigned. The dashboard launches at a random loopback port
 
 ## Start from source
 
-Use Windows x64, a standard CPython 3.14 installation, uv and Node.js 22 or 24 with npm. The project targets Python 3.12 and later. Packaging was exercised with the standard 3.14 Windows distribution.
+Use Windows x64, a standard CPython 3.14 installation, uv and Node.js 22 or 24 with npm. The project targets Python 3.12 and later. Packaging was exercised with the standard 3.14 Windows distribution. This portable preview used the previous release’s runtime dependencies. The source lock resolves newer versions. See [validation](docs/validation.md).
 
 ```powershell
-uv sync
+uv sync --locked
 Set-Location frontend
 npm.cmd install
 npm.cmd run build
@@ -59,7 +63,7 @@ uv run python -m scripts.smoke
 uv run python -I launch.py
 ```
 
-For this prepared workspace, dependencies and assets are already staged. Run `.\.venv\Scripts\python.exe -I launch.py` to launch without resolving packages. Use `--data-dir .local\preview` for a separate local profile. Startup registration and pip maintenance are unavailable on custom profiles. Do not configure real drives when testing transfers. Run the automated fixtures instead.
+After dependencies and assets are built, run `.\.venv\Scripts\python.exe -I launch.py` to launch without resolving packages. Use `--data-dir .local\preview` for a separate local profile. Startup registration and pip maintenance are unavailable on custom profiles. Do not configure real drives when testing transfers. Run the automated fixtures instead.
 
 ## Capabilities and limits
 

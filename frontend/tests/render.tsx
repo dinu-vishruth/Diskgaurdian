@@ -272,3 +272,37 @@ const limits=html(<Setup data={forecastData} limits run={blank} preview={blank} 
 assert.match(limits,/Early warning \(days before trigger\)/)
 assert.match(limits,/placeholder="Off" value="7"/)
 console.log('Forecast evidence, sparse histories, scenarios and per-drive warning settings passed')
+
+import {PartialControls, PartialReview, RecoveryOutcome, mayRecover, type PartialPreview, type PartialReceipt} from '../src/PartialRecovery'
+const partialInfo:PartialPreview={
+  id:'operation',review:'review-token',source:'C:\\Videos\\<script>file</script>.mp4',partial:'D:\\DiskGuardian Transfers\\.guardian-test.partial',
+  destination:'D:\\DiskGuardian Transfers\\file.mp4',expires_at:now+600,source_id:'1:2',partial_id:'3:4',
+  modified:'0',source_size:10e9,partial_size:7e9,remaining:3e9,budget:5e9,can_finish:true
+}
+const compareControls=html(<PartialControls id="operation" run={blank} track={blank} close={blank}/>)
+assert.match(compareControls,/one-time local read/)
+assert.match(compareControls,/disabled="">Compare temporary file/)
+assert.doesNotMatch(compareControls,/checked=""/)
+const renderPartial=(preview:PartialPreview)=>html(<PartialReview preview={preview} busy={false} decide={blank} dismiss={blank}/>)
+const partialHtml=renderPartial(partialInfo)
+assert.match(partialHtml,/Both options keep the original/)
+assert.match(partialHtml,/Remaining to copy<\/small><b>3 GB/)
+assert.match(partialHtml,/Permanent removal bypasses the Recycle Bin/)
+assert.match(partialHtml,/disabled="">Choose an action/)
+assert.doesNotMatch(partialHtml,/checked=""|<script>/)
+assert.match(partialHtml,/&lt;script&gt;/)
+assert.match(renderPartial({...partialInfo,can_finish:false}),/Check destination capacity/)
+assert.match(renderPartial({...partialInfo,expires_at:now-1}),/Expired/)
+assert.equal(mayRecover(partialInfo,undefined,true,now),false)
+for(const action of ['finish_copy','discard_partial'] as const){
+  assert.equal(mayRecover(partialInfo,action,false,now),false)
+  assert.equal(mayRecover(partialInfo,action,true,now+600),false)
+  assert.equal(mayRecover(partialInfo,action,true,now),true)
+}
+assert.equal(mayRecover({...partialInfo,can_finish:false},'finish_copy',true,now),false)
+const partialReceipt:PartialReceipt={id:'receipt',at:now,status:'verified',action:'finish_copy',source_size:10e9,
+  partial_size:7e9,free_delta:-3e9,verified_removed:0,issue:null}
+assert.match(html(<RecoveryOutcome receipt={partialReceipt}/>),/No source space was freed/)
+assert.match(html(<RecoveryOutcome receipt={{...partialReceipt,action:'discard_partial',verified_removed:7e9,free_delta:0}}/>),/Removed 7 GB of temporary data/)
+assert.doesNotMatch(html(<RecoveryOutcome receipt={{...partialReceipt,status:'interrupted'}}/>),/Verified|free-space change/)
+console.log('Partial recovery permission boundaries, stale previews and destination receipts passed')

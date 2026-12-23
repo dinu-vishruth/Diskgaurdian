@@ -27,6 +27,10 @@ flowchart LR
   Approvals --> Policy
   Approvals -->|one exact grant| Executor[NTFS executor]
   Executor --> DB
+  G -->|one-time review| Partial[Temporary file recovery]
+  Partial -->|read-only original| Compare[Match existing bytes]
+  Compare -->|explicit decision| Temp[Append and verify or discard partial]
+  Temp --> DB
   G -->|opt-in only| Index[Rebuildable index maintenance]
   Index --> DB
   G -->|explicit review or scheduled rule| Maintenance[Wheel maintenance]
@@ -75,7 +79,7 @@ See [SQL DDL](../backend/schema.sql). SQLite uses WAL, full synchronization and 
 | folder_samples | Latest comparable direct file totals by fully enumerated folder |
 | file_index | Rebuildable searchable metadata by volume and file ID. The cycle, parent and extension columns support bounded updates, direct folder refresh and duplicate grouping. |
 | transfer_journal | Per-operation checkpoint, timestamp, private temporary path, destination file identity and local SHA-256 fingerprint. Removed with its proposal. |
-| proposals | Exact immutable action input, status, verified destination receipt and recovery metrics |
+| proposals | Exact action input, original status, verified destination receipt, recovery metrics and optional partial_recovery receipt |
 | events | Chronological structured decisions and trace IDs |
 | usage | UTC monthly cloud reservations and reported tokens |
 | cache_rules | Individually authorized pip paths, volume and cache identities, private SHA-256 fingerprints, minimum age and suspension flag |

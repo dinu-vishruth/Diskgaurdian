@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DiskGuardian AI",
-    "version": "0.6.0"
+    "version": "0.7.0"
   },
   "paths": {
     "/api/overview": {
@@ -935,6 +935,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Inspection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/partial/preview": {
+      "post": {
+        "summary": "Partial Preview",
+        "operationId": "partial_preview_api_transfers_partial_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewPartial"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialPreview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/partial/decide": {
+      "post": {
+        "summary": "Partial Decide",
+        "operationId": "partial_decide_api_transfers_partial_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartialDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartialReceipt"
                 }
               }
             }
@@ -2179,6 +2255,11 @@
           "guidance": {
             "type": "string",
             "title": "Guidance"
+          },
+          "can_review_partial": {
+            "type": "boolean",
+            "title": "Can Review Partial",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -2306,6 +2387,222 @@
           "id"
         ],
         "title": "Operation"
+      },
+      "PartialDecision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "review": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Review"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "finish_copy",
+              "discard_partial"
+            ],
+            "title": "Action"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "review",
+          "action",
+          "confirmed"
+        ],
+        "title": "PartialDecision"
+      },
+      "PartialPreview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "review": {
+            "type": "string",
+            "title": "Review"
+          },
+          "expires_at": {
+            "type": "number",
+            "title": "Expires At"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "partial": {
+            "type": "string",
+            "title": "Partial"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "partial_id": {
+            "type": "string",
+            "title": "Partial Id"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          },
+          "source_size": {
+            "type": "integer",
+            "title": "Source Size"
+          },
+          "partial_size": {
+            "type": "integer",
+            "title": "Partial Size"
+          },
+          "remaining": {
+            "type": "integer",
+            "title": "Remaining"
+          },
+          "budget": {
+            "type": "integer",
+            "title": "Budget"
+          },
+          "can_finish": {
+            "type": "boolean",
+            "title": "Can Finish"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "review",
+          "expires_at",
+          "source",
+          "partial",
+          "destination",
+          "source_id",
+          "partial_id",
+          "modified",
+          "source_size",
+          "partial_size",
+          "remaining",
+          "budget",
+          "can_finish"
+        ],
+        "title": "PartialPreview"
+      },
+      "PartialReceipt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "at": {
+            "type": "number",
+            "title": "At"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "finish_copy",
+              "discard_partial"
+            ],
+            "title": "Action"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "executing",
+              "verified",
+              "failed",
+              "cancelled",
+              "uncertain",
+              "interrupted"
+            ],
+            "title": "Status"
+          },
+          "partial_size": {
+            "type": "integer",
+            "title": "Partial Size"
+          },
+          "source_size": {
+            "type": "integer",
+            "title": "Source Size"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "free_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Delta"
+          },
+          "verified_removed": {
+            "type": "integer",
+            "title": "Verified Removed",
+            "default": 0
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "action",
+          "status",
+          "partial_size",
+          "source_size"
+        ],
+        "title": "PartialReceipt"
       },
       "Plan": {
         "properties": {
@@ -2528,6 +2825,7 @@
             "enum": [
               "copying",
               "checking_source",
+              "checking_partial",
               "checking_copy",
               "finalizing"
             ],
@@ -2886,6 +3184,26 @@
           "report"
         ],
         "title": "Refresh"
+      },
+      "ReviewPartial": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "allow_local_read": {
+            "type": "boolean",
+            "title": "Allow Local Read"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "allow_local_read"
+        ],
+        "title": "ReviewPartial"
       },
       "Rule": {
         "properties": {

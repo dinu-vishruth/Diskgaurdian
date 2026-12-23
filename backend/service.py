@@ -19,6 +19,7 @@ from .dialog import Conversation
 from .executor import Approvals
 from .maintenance import Maintenance
 from .monitoring import S
+from .partials import PartialRecovery
 from .planner import Planner
 from .scanner import check_path, scan
 
@@ -50,6 +51,7 @@ class Guardian:
         self.discover = discover
         self.approvals = Approvals(store, discover)
         self.maintenance = Maintenance(self, wheel_root)
+        self.partials = PartialRecovery(self)
         self.planner = Planner(self)
         self.chat = Conversation(self)
         self.lock = threading.Lock()
@@ -93,6 +95,7 @@ class Guardian:
             self.store.save(s)
             self.planner.clear()
             self.maintenance.clear()
+            self.partials.clear()
             self.chat.clear()
             self.store.prune(s.retention)
             self.observe(s, disks)
