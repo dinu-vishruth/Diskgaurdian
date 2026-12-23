@@ -6,7 +6,7 @@ Choose **Preview dashboard** to see current free and total capacity without conf
 
 Monitoring starts after saving if enabled. An already low drive may start a metadata investigation immediately. A trigger is inclusive. Once low, the drive stays low until the recovery target is reached. The investigation and alert cooldowns are independent. **Monitoring** controls scheduled checks. **Run investigation** works manually with scheduling off.
 
-The scheduler checks the local clock after sleep. A missed daily scan runs on the next eligible check. Battery saving delays automatic scans. Quiet hours silence alerts only. The tray icon opens the dashboard. Tray changes take effect at relaunch. With notifications enabled, History records low-space and unusual-growth notices. Windows may suppress delivery.
+The scheduler checks the local clock after sleep. A missed daily scan runs on the next eligible check. Battery saving delays automatic scans. Quiet hours silence alerts only. Left-click the tray icon to open the dashboard or right-click for quick controls. Tray visibility changes when you save. Use the bell for the [monitoring panel and alert inbox](background.md). **Pause scans** defers automatic maintenance too. **Mute alerts** leaves maintenance eligibility unchanged. Both timers allow capacity checks to continue. Windows may suppress delivery.
 
 ## Plan ahead
 

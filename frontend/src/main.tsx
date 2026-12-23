@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { Activity, Archive, Target, Bell, ClipboardCheck, FolderOpen, History, LayoutDashboard, Moon, PanelLeft, Power, ScanSearch, Settings as Cog, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
 import { api, bytes, Emblem, Overview, Page } from './shared';
 import type { Focus } from './Folders';
+import { BackgroundPanel, statusLabel } from './Background';
 import { Cleanup } from './Cleanup';
 import { Setup } from './Setup';
 import { Dashboard, Assistant, Chat, Records, Explorer } from './views';
@@ -38,9 +39,11 @@ function App() {
     const id = setInterval(poll, data?.job || data?.transfer || work ? 1200 : 12000);
     return () => clearInterval(id);
   }, [data?.job?.drive, data?.transfer?.id, work, quit]);
+  const [controls,showControls]=useState(false);
   const [showLimits,openLimits]=useState(false);
   function nav(p: Page, section?: 'limits') {
     setCategory('');
+    showControls(false);
     openLimits(section==='limits');
     error('');
     success('');
@@ -71,6 +74,11 @@ function App() {
   {err || 'Opening DiskGuardian AI…'}
 </div>;
   const s = data.settings;
+  const unread = data.background.alerts.filter(a=>a.unread).length;
+  function toggleControls(){
+    showControls(x=>!x);
+    window.scrollTo(0,0);
+  }
   const transferID = active || data.transfer?.id;
   const setup = !s && !preview;
   const d = data.disks.find(x => x.drive === selected) ?? data.disks.find(x => x.limits) ?? data.disks[0];
@@ -133,15 +141,14 @@ function App() {
         {caption}
       </b>
       <div className="grow" />
-      <span className="status">
-        <i />
-        {!s ? 'Preview mode' : s.monitoring ? 'Monitoring on' : 'Manual mode'}
-      </span>
+      <button className="status" disabled={!s} aria-expanded={controls} onClick={toggleControls} title="Monitoring controls">
+        <i />{statusLabel(data.background)}
+      </button>
       <button aria-label="Switch theme" className="plain" onClick={() => theme(!dark)}>
         {dark ? <Sun /> : <Moon />}
       </button>
-      <button aria-label="Notification history" className="plain" disabled={!s} onClick={() => nav('History')}>
-        <Bell />
+      <button aria-label={'Notification history · '+unread+' unread'} aria-expanded={controls} className="plain bell" disabled={!s} onClick={toggleControls}>
+        <Bell />{unread>0&&<span>{unread}</span>}
       </button>
     </header>
     <article>
@@ -156,6 +163,7 @@ function App() {
           <X />
         </button>
       </div>}
+      {controls&&s&&<BackgroundPanel status={data.background} settings={s} run={run} busy={!!(work||transferID||data.job)} close={()=>showControls(false)}/>}
       {transferID && <TransferProgress key={transferID} id={transferID}/>}
       {!active && work > 0 && <div role="status" className="loading">Working…</div>}
       {!setup && <div className="title row wrap">

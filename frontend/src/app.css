@@ -307,3 +307,19 @@ button.destructive:hover:not(:disabled){background:#862b27;color:white;border-co
 .folder-list .lucide{color:var(--green)}
 .pager{justify-content:center;margin-top:16px}
 @media(max-width:960px){.folder-split{grid-template-columns:minmax(0,1fr)}.folder-map{height:230px}}
+
+header button.status{border:none}
+.bell{position:relative}
+.bell span{position:absolute;top:-4px;right:-5px;min-width:18px;padding:1px 5px;border-radius:12px;background:#a63a2d;color:#fff;font-size:11px}
+.background-panel{margin:0 0 24px}
+.monitor-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:16px;margin:15px 0 24px}
+.monitor-grid>div{padding:18px;background:var(--bg);border:1px solid var(--line);border-radius:12px}
+.monitor-grid>div>small{margin-top:10px}
+.check-times{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;align-items:center;margin:18px 0}
+.timer-list>div{padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:6px}
+.timer-list .grow,.alert-list .grow{flex-basis:145px}
+.alert-list{max-height:330px;overflow:auto;margin-top:12px}
+.alert-list .status{margin-left:10px;padding:2px 8px}
+.alert-list .entry{padding:12px 4px}
+@media(max-width:1050px){.monitor-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:520px){header>b{display:none}.background-panel .grow{flex-basis:100%}}

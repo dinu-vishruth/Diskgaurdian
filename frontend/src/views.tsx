@@ -162,7 +162,7 @@ export function Dashboard({
     </div>
     <Outlook key={d.volume} disk={d} nav={nav}
       warning={data.settings?.drives.find(w=>w.volume===d.volume)?.warning_days}
-      paused={!data.settings?.monitoring||!data.settings?.notifications}/>
+      paused={!data.settings?.monitoring||!data.settings?.notifications||!!data.background?.alerts_until||!!data.background?.quiet}/>
     <div className="grid overview">
       <section className="card">
         <div className="row between">

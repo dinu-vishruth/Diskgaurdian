@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DiskGuardian AI",
-    "version": "0.8.0"
+    "version": "0.9.0"
   },
   "paths": {
     "/api/overview": {
@@ -15,6 +15,118 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/background": {
+      "get": {
+        "summary": "Background",
+        "operationId": "background_api_background_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/background/pause": {
+      "post": {
+        "summary": "Pause",
+        "operationId": "pause_api_background_pause_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Pause"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/background/check": {
+      "post": {
+        "summary": "Check Capacity",
+        "operationId": "check_capacity_api_background_check_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/background/read": {
+      "post": {
+        "summary": "Mark Read",
+        "operationId": "mark_read_api_background_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Acknowledge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackgroundStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -1309,6 +1421,96 @@
   },
   "components": {
     "schemas": {
+      "Acknowledge": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "Acknowledge"
+      },
+      "Alert": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "at": {
+            "type": "number",
+            "title": "At"
+          },
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "free": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free"
+          },
+          "trigger": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger"
+          },
+          "delivery": {
+            "type": "string",
+            "enum": [
+              "history",
+              "submitted",
+              "failed",
+              "unknown"
+            ],
+            "title": "Delivery"
+          },
+          "unread": {
+            "type": "boolean",
+            "title": "Unread"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "drive",
+          "message",
+          "free",
+          "trigger",
+          "delivery",
+          "unread"
+        ],
+        "title": "Alert"
+      },
       "Answer": {
         "properties": {
           "id": {
@@ -1498,6 +1700,101 @@
           "drive"
         ],
         "title": "Ask"
+      },
+      "BackgroundStatus": {
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "preview",
+              "manual",
+              "monitoring"
+            ],
+            "title": "Mode"
+          },
+          "last_check": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Check"
+          },
+          "next_check": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Check"
+          },
+          "scans_until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scans Until"
+          },
+          "alerts_until": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alerts Until"
+          },
+          "quiet": {
+            "type": "boolean",
+            "title": "Quiet"
+          },
+          "battery_hold": {
+            "type": "boolean",
+            "title": "Battery Hold"
+          },
+          "tray": {
+            "type": "string",
+            "enum": [
+              "off",
+              "available",
+              "unavailable"
+            ],
+            "title": "Tray"
+          },
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/Alert"
+            },
+            "type": "array",
+            "title": "Alerts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "mode",
+          "last_check",
+          "next_check",
+          "scans_until",
+          "alerts_until",
+          "quiet",
+          "battery_hold",
+          "tray",
+          "alerts"
+        ],
+        "title": "BackgroundStatus"
       },
       "CacheDecision": {
         "properties": {
@@ -3043,6 +3340,31 @@
           "source_size"
         ],
         "title": "PartialReceipt"
+      },
+      "Pause": {
+        "properties": {
+          "target": {
+            "type": "string",
+            "enum": [
+              "scans",
+              "alerts"
+            ],
+            "title": "Target"
+          },
+          "minutes": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 0.0,
+            "title": "Minutes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "target",
+          "minutes"
+        ],
+        "title": "Pause"
       },
       "Plan": {
         "properties": {

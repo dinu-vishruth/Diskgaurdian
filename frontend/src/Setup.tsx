@@ -156,7 +156,7 @@ export function Setup({
       <h3><Clock3 /> Schedule</h3>
       {toggle('monitoring', 'Monitor in the background')}
       {toggle('startup', 'Start with Windows')}
-      {toggle('tray', 'Show system tray icon', 'Changes take effect after relaunch.')}
+      {toggle('tray', 'Show system tray icon', 'Right-click the icon to pause scans or mute alerts. Changes apply when you save.')}
       {toggle('battery_saver', 'Pause automatic scans on battery')}
       {toggle('notifications', 'Low storage, sudden growth and configured early warnings')}
       <div className="grid fields">

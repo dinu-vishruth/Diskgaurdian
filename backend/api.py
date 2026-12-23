@@ -13,6 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import Field, SecretStr
 
 from .analysis import history
+from .background import Acknowledge, BackgroundStatus, Pause
 from .config import Key, Settings, Strict
 from .database import decode, uid
 from .dialog import Answer, Ask, EditSearch, SavedSearch, SaveSearch
@@ -68,7 +69,7 @@ def error(status, message):
 
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.8.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.9.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
@@ -124,6 +125,25 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     @app.get("/api/overview")
     def overview():
         return g.overview()
+
+    @app.get("/api/background")
+    def background() -> BackgroundStatus:
+        return g.background.status()
+
+    @app.post("/api/background/pause")
+    def pause(body: Pause) -> BackgroundStatus:
+        g.background.pause(body)
+        return g.background.status()
+
+    @app.post("/api/background/check")
+    def check_capacity() -> BackgroundStatus:
+        g.background.check()
+        return g.background.status()
+
+    @app.post("/api/background/read")
+    def mark_read(body: Acknowledge) -> BackgroundStatus:
+        g.background.acknowledge(body)
+        return g.background.status()
 
     @app.get("/api/forecast")
     def forecast(drive: Key) -> Forecast:

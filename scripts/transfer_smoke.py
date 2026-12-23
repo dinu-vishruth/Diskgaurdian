@@ -75,6 +75,10 @@ def run():
                 monitoring=False,
             )
         )
+        g.background.check()
+        status = g.background.status()
+        assert status.mode == "manual" and status.last_check and status.next_check is None
+        assert not store.reports("test-source") and not status.alerts
         # Daily readings on the isolated synthetic volume, with no file investigation yet.
 
         now = time.time()

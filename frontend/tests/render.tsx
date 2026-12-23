@@ -342,3 +342,36 @@ assert.doesNotMatch(localChat,/Saved searches|Test saved model|Save search|<scri
 assert.match(renderFolderChat('expired'),/selection expired/)
 assert.doesNotMatch(renderFolderChat('expired'),/aria-label="Question"/)
 console.log('Folder area, escaped labels, paging, local chat and stale selections passed')
+
+import {BackgroundPanel, statusLabel, type BackgroundStatus} from '../src/Background'
+const monitoring:BackgroundStatus={
+  mode:'monitoring',last_check:now,next_check:now+300,scans_until:null,alerts_until:null,
+  battery_hold:false,quiet:false,tray:'available',alerts:[
+    {id:'abc',drive:'C',at:now,free:1e9,trigger:2e9,message:'<script>bad</script>',delivery:'submitted',unread:true},
+    {id:'def',drive:'D',at:now,free:null,trigger:null,message:'Low storage',delivery:'failed',unread:false}
+  ]
+}
+const panel=(changes:Partial<BackgroundStatus>={},busy=false)=>html(<BackgroundPanel
+  status={{...monitoring,...changes}} settings={{drives:[],protected:[],interval:5,notifications:true,daily:'18:00'}}
+  run={blank} busy={busy} close={blank}/>)
+const monitorHtml=panel()
+assert.match(monitorHtml,/Daily investigation at 18:00/)
+assert.match(monitorHtml,/Pause scans/)
+assert.match(monitorHtml,/Mute alerts/)
+assert.match(monitorHtml,/1 unread/)
+assert.match(monitorHtml,/1 GB free · 2 GB trigger/)
+assert.match(monitorHtml,/Submitted to Windows/)
+assert.match(monitorHtml,/Windows request failed/)
+assert.match(monitorHtml,/&lt;script&gt;/)
+assert.doesNotMatch(monitorHtml,/<script>/)
+const paused=panel({scans_until:now+3600,alerts_until:now+3600,battery_hold:true,quiet:true})
+assert.match(paused,/Resume scans/)
+assert.match(paused,/Resume alerts/)
+assert.match(paused,/Quiet hours active/)
+assert.match(paused,/Battery saver/)
+assert.match(panel({alerts:[]}),/No retained storage alerts/)
+assert.match(panel({},true),/disabled="">Mark all as read/)
+assert.doesNotMatch(panel({mode:'manual'}),/Pause scans|Mute alerts/)
+assert.equal(statusLabel({...monitoring,battery_hold:true}),'Scans paused')
+assert.equal(statusLabel({...monitoring,mode:'preview'}),'Preview mode')
+console.log('Background controls, muted alerts, safe rendering and delivery states passed')

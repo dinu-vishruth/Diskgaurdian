@@ -71,8 +71,6 @@ def main():
                 webbrowser.open(address)
 
             s = store.settings()
-            if not args.no_tray and (not s or s.tray):
-                tray = Tray(launch)
 
             def startup(enabled):
                 if args.data_dir:
@@ -82,9 +80,13 @@ def main():
             g = Guardian(
                 store,
                 startup=startup,
-                notify=tray.notify if tray else None,
                 wheel_root=None if args.data_dir else default_wheels(),
             )
+
+            if not args.no_tray:
+                tray = Tray(launch, g, enabled=not s or s.tray)
+                g.background.tray = tray
+                g.notify = tray.notify
 
             def shutdown():
                 server.should_exit = True
@@ -121,9 +123,9 @@ def main():
                 g.cancel.set()
                 g.wake.set()
                 scheduler.join()
+                if tray:
+                    tray.close()
                 with g.lock:
-                    if tray:
-                        tray.close()
                     session.unlink(missing_ok=True)
                     store.close()
 

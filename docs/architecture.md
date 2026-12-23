@@ -8,6 +8,8 @@ flowchart LR
   Tray[Windows tray] --> UI
   UI -->|session header| API[Loopback FastAPI]
   API --> G[Guardian job gate]
+  Tray --> Controls[Capacity check and timers]
+  Controls --> G
   Scheduler --> G
   G --> Monitor[psutil capacity sampler]
   G --> Scan[Bounded metadata scanner]
@@ -106,3 +108,5 @@ Version 0.3 adds [application evidence, index updates and local comparisons](sca
 Version 0.4 adds [drive-bound conversation context and saved diagnostic searches](assistant.md). The dialog service resolves references and supplies current evidence to the investigation engine. Provider responses can select additional validated tools. The same job gate serializes chat, provider tests and execution. An inference timeout can delay background checks.
 
 Version 0.8 adds a [folder explorer and local folder conversations](folders.md). A report reference resolves through the bounded SQLite file index. Browse and chat share the same path boundary and use existing policy labels. A new scan report expires the reference.
+
+Version 0.9 adds [shared tray and dashboard controls](background.md). Timers are local scheduling preferences, independent of cleanup policies. Alert history reuses the SQLite event log and per-drive cooldowns. Read acknowledgement is independent of approvals.

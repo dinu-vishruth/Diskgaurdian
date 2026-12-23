@@ -13,6 +13,7 @@ import psutil
 from . import monitoring
 from .agent import Investigation
 from .analysis import compare, history, summarize
+from .background import Background, next_check, quiet
 from .config import Settings
 from .database import uid
 from .dialog import Conversation
@@ -22,13 +23,6 @@ from .monitoring import S
 from .partials import PartialRecovery
 from .planner import Planner
 from .scanner import check_path, scan
-
-
-def quiet(s, now):
-    a, b = s.quiet_start, s.quiet_end
-    if not a:
-        return False
-    return a <= now < b if a < b else now >= a or now < b
 
 
 class Busy(Exception):
@@ -60,6 +54,7 @@ class Guardian:
         self.wake = threading.Event()
         self.startup = startup
         self.notify = notify
+        self.background = Background(self)
         self.job = None
         self.last_error = None
         self.last_prune = 0
@@ -93,6 +88,9 @@ class Guardian:
             if self.startup and s.startup != bool(old and old.startup):
                 self.startup(s.startup)
             self.store.save(s)
+            self.background.due = None
+            if self.background.tray:
+                self.background.tray.show(s.tray)
             self.planner.clear()
             self.maintenance.clear()
             self.partials.clear()
@@ -125,6 +123,7 @@ class Guardian:
             if m.state != S.ERROR:
                 self.store.sample(d)
             self.store.persist(w.volume, m)
+        self.store.set("last_capacity_check", time.time())
 
     def perform_approved_cache_maintenance(self, s, w, d, m, trace):
         if not (
@@ -337,27 +336,26 @@ class Guardian:
             or not 0 < days <= lead
             or not s.notifications
             or quiet(s, clock)
+            or self.background.until("alerts")
             or now - max(m.forecast_notified, m.notified) < s.notify_minutes * 60
         ):
             return
         m.warned = True
         m.forecast_notified = now
         label = f"Free space may reach your trigger within {lead} {'day' if lead == 1 else 'days'}."
-        with self.store.tx():
-            self.store.persist(w.volume, m)
-            self.store.event(
-                "notification",
-                drive=w.drive,
-                message=label,
-                kind_detail="forecast",
-                days=round(days, 2),
-                daily=forecast["daily"],
-                anchors=forecast["anchors"],
-                trigger=forecast["trigger"],
-                free=forecast["free"],
-            )
-        if self.notify and s.tray:
-            self.notify(f"{w.drive}: {label} See Overview.")
+        self.background.send(
+            s,
+            w,
+            m,
+            label,
+            "See Overview.",
+            kind_detail="forecast",
+            days=round(days, 2),
+            daily=forecast["daily"],
+            anchors=forecast["anchors"],
+            trigger=forecast["trigger"],
+            free=forecast["free"],
+        )
 
     def tick(self):
         with self.gate():
@@ -373,44 +371,62 @@ class Guardian:
             self.cancel.clear()
             disks = self.discover()
             self.observe(s, disks)
-            now = datetime.now()
-            clock = now.strftime("%H:%M")
-            battery = psutil.sensors_battery() if s.battery_saver else None
+            try:
+                battery = psutil.sensors_battery() if s.battery_saver else None
+                self.background.battery_hold = bool(battery and not battery.power_plugged)
+            except (OSError, NotImplementedError):
+                self.background.battery_hold = True
             for w in s.drives:
+                if self.stop.is_set() or self.cancel.is_set():
+                    break
                 m = self.store.monitor(w.volume)
                 if m.state == S.ERROR:
                     continue
-                h = history(self.store, w.volume, w.limits(disks[w.drive].total)[0], disk=disks[w.drive])
-                if (
-                    (m.low or h["sudden"])
-                    and s.notifications
-                    and not quiet(s, clock)
-                    and time.time() - m.notified >= s.notify_minutes * 60
-                ):
-                    m.notified = time.time()
-                    label = "Low storage" if m.low else "Unusual storage growth"
-                    self.store.event("notification", drive=w.drive, message=label)
-                    self.store.persist(w.volume, m)
-                    if self.notify and s.tray:
-                        self.notify(f"{w.drive}: {label}. Open DiskGuardian AI for details.")
-                if not h["sudden"]:
-                    self.forecast_notice(s, w, m, h["forecast"], clock)
-                if self.stop.is_set() or battery and not battery.power_plugged:
-                    continue
-                reason = (
-                    "threshold"
-                    if m.due(s.cooldown)
-                    else "daily"
-                    if s.daily and clock >= s.daily and m.daily != now.date().isoformat()
-                    else None
-                )
-                if reason:
-                    self.investigate(w.drive, reason)
+                try:
+                    self.check_watch(s, w, disks[w.drive], m)
+                except (OSError, ValueError) as exc:
+                    # A disappearing volume must not starve the rest of this pass.
+                    self.last_error = type(exc).__name__
+                    self.store.event("monitor_error", drive=w.drive, error=self.last_error)
+
+    def check_watch(self, s, w, disk, m):
+        now = datetime.now()
+        clock = now.strftime("%H:%M")
+        trigger = w.limits(disk.total)[0]
+        h = history(self.store, w.volume, trigger, disk=disk)
+        if (
+            (m.low or h["sudden"])
+            and s.notifications
+            and not quiet(s, clock)
+            and not self.background.until("alerts")
+            and time.time() - m.notified >= s.notify_minutes * 60
+        ):
+            m.notified = time.time()
+            label = "Low storage" if m.low else "Unusual storage growth"
+            self.background.send(
+                s,
+                w,
+                m,
+                label,
+                "Open DiskGuardian AI for details.",
+                kind_detail="low" if m.low else "growth",
+                trigger=trigger,
+                free=disk.free,
+            )
+        if not h["sudden"]:
+            self.forecast_notice(s, w, m, h["forecast"], clock)
+        if self.stop.is_set() or self.background.battery_hold or self.background.until("scans"):
+            return
+        if m.due(s.cooldown):
+            self.investigate(w.drive, "threshold")
+        elif s.daily and clock >= s.daily and m.daily != now.date().isoformat():
+            self.investigate(w.drive, "daily")
 
     def loop(self):
         due = 0
         while not self.stop.is_set():
             if time.time() >= due:
+                self.background.due = None
                 try:
                     self.tick()
                 except Busy:
@@ -419,16 +435,17 @@ class Guardian:
                 except Exception as exc:
                     self.last_error = type(exc).__name__
                     self.store.event("monitor_error", error=self.last_error)
-                s = self.store.settings()
-                due = time.time() + (s.interval * 60 if s else 60)
-                if s and s.monitoring and s.daily:
-                    hour, minute = map(int, s.daily.split(":"))
-                    target = datetime.now().replace(hour=hour, minute=minute, second=0, microsecond=0)
-                    if target.timestamp() > time.time():
-                        due = min(due, target.timestamp())
-            if self.wake.wait(min(15, max(0, due - time.time()))):
+                self.background.due = next_check(self.store.settings(), time.time())
+                due = self.background.due or time.time() + 60
+            before = time.time()
+            wait = min(15, max(0, due - before))
+            if self.wake.wait(wait):
                 self.wake.clear()
                 due = 0
+            elif time.time() < before or time.time() > before + wait + 30:
+                # Fallback for clock changes or a long sleep without a tray window.
+                due = 0
+        self.background.due = None
 
     def overview(self):
         s = self.store.settings()
@@ -466,6 +483,7 @@ class Guardian:
         return dict(
             disks=data,
             settings=s or None,
+            background=self.background.status(),
             defaults=Settings.model_construct(drives=[]).model_dump(),
             job=self.job,
             transfer=self.approvals.activity.snapshot(),

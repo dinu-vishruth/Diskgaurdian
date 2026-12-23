@@ -42,3 +42,7 @@ Pending and interrupted file identities are suppressed in automatic suggestions.
 ## Folder browsing
 
 The authenticated folder endpoints resolve a report and indexed file identity under the monitored volume. They do not accept a filesystem path for navigation. The only free text filter is a parameterized substring query. Folder mode never contacts Ollama or Groq. Names remain untrusted display text and are excluded from diagnostic planning, saved searches and tool traces. Metadata may be stale and grants no execution rights. See [folder design](folders.md).
+
+## Background controls
+
+Dashboard controls use the existing authenticated loopback session. Tray choices are fixed locally and cannot propose file operations. Recording capacity and changing timers use the same job gate as investigations. No model has access to these endpoints. Alert evidence includes a drive letter and storage figures. Desktop alerts omit filenames and paths. Tray visibility and alert delivery are separate preferences. Use [the monitoring guide](background.md) to defer automatic work, mute alerts or disable monitoring. Acknowledging a notice never approves a file operation.

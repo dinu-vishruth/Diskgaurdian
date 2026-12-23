@@ -2,9 +2,13 @@
 
 A local Windows storage investigator with a React dashboard, SQLite history, bounded diagnostic tools and individually reviewed NTFS transfers. The app works offline. You supply every drive’s trigger and recovery target.
 
-**Release status — 0.8.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
+**Release status — 0.9.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
 
-## New in 0.8.0
+## New in 0.9.0
+
+Open the [background monitoring panel](docs/background.md) from the status button or bell. Record a capacity-only check, see the next deadline, pause automatic investigations and maintenance, or mute alerts separately. The tray menu offers one-hour pauses. The notification inbox shows recorded evidence and Windows submission status.
+
+## Folder exploration introduced in 0.8.0
 
 The [interactive folder map](docs/folders.md) shows which subfolders account for the most indexed bytes. Browse direct files or include descendants, sort by modification time, and choose **Ask about this folder** for local questions and follow-ups. Folder mode works offline, even when a model is configured.
 

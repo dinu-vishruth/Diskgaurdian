@@ -376,6 +376,7 @@ class Store:
                 db.execute("DELETE FROM cache_rules")
                 db.execute("DELETE FROM cache_receipts")
                 db.execute("DELETE FROM kv WHERE key LIKE 'cursor:%' OR key LIKE 'cycle:%'")
+                db.execute("DELETE FROM kv WHERE key IN ('alerts_seen','last_capacity_check')")
                 self.event("history_erased")
         with self.lock:
             self.db.execute("PRAGMA wal_checkpoint(TRUNCATE)")

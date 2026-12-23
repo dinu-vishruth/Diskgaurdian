@@ -59,8 +59,23 @@ def smoke(root):
             else:
                 raise AssertionError("Missing session check")
             assert json.loads(fetch("api/overview"))["settings"] is None
+            background = json.loads(fetch("api/background"))
+            assert background["mode"] == "preview" and not background["alerts"]
+            assert background["tray"] == "unavailable"
+            try:
+                fetch("api/background/check", b"{}")
+            except urllib.error.HTTPError as e:
+                assert e.code == 409
+            else:
+                raise AssertionError("Unconfigured profile accepted a check")
             schema = json.loads(fetch("api/schema"))
-            assert schema["info"]["version"] == "0.8.0"
+            assert {
+                "/api/background",
+                "/api/background/check",
+                "/api/background/read",
+                "/api/background/pause",
+            } <= schema["paths"].keys()
+            assert schema["info"]["version"] == "0.9.0"
             assert "/api/forecast" in schema["paths"]
             assert {"/api/transfers/partial/preview", "/api/transfers/partial/decide"} <= schema[
                 "paths"

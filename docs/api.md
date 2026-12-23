@@ -6,7 +6,11 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 
 | Method and path | Request and response |
 |---|---|
-| GET /api/overview | Current disks, matching volume IDs, byte capacities, user limits, state, aggregate history, six recent reports per connected monitored volume, job, preferences, defaults, pending count and credential presence |
+| GET /api/overview | Current disks, matching volume IDs, byte capacities, user limits, state, aggregate history, six recent reports per connected monitored volume, job, preferences, defaults, pending count, background status and credential presence |
+| GET /api/background | [Monitoring status](background.md) with mode, last and next check, scan and alert deadlines, quiet hours, power hold, tray availability and 50 recent notifications. Times are Unix seconds or null. |
+| POST /api/background/check | Send `{}` to record one capacity observation across configured drives. Returns background status. No scans or execution. |
+| POST /api/background/pause | Send `{"target":"scans","minutes":60}` or use `alerts` as target. Accepts whole minutes from 1 to 1440. Zero resumes the named activity at its next eligible check. Returns background status. |
+| POST /api/background/read | Send `ids` with 1–50 alert trace IDs to mark as read. Only matching current IDs are acknowledged. Returns background status or 409 if none match. |
 | GET /api/forecast | Supply `drive` for a connected monitored volume. Returns the same typed forecast as `history.forecast` in Overview. No sample is added. |
 | POST /api/settings | Complete Settings document. Supply one or more entries with drive letter, volume, unit, trigger and target. Optional `warning_days` per drive accepts an integer from 1 to 90 or null for off. Destination requires its current volume ID. Changes are validated before saving. |
 | POST /api/investigate | Selected drive. Returns 202 when the worker starts. Poll overview for job progress and reports. |

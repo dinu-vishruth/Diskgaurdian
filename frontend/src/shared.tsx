@@ -1,3 +1,4 @@
+import type { BackgroundStatus } from './Background';
 import type { PartialReceipt } from './PartialRecovery';
 import type { Forecast } from './Forecast';
 import { HardDrive, Check } from 'lucide-react';
@@ -68,6 +69,7 @@ export type Disk = {
   reports: Report[];
 };
 export type Overview = {
+  background: BackgroundStatus;
   disks: Disk[];
   settings: Settings | null;
   defaults: Settings;
