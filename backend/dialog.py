@@ -87,7 +87,7 @@ class Usage(Strict):
 
 
 class NextStep(Strict):
-    page: Literal["Storage explorer", "Settings", "History", "Recovery planner", "Overview"]
+    page: Literal["Storage explorer", "Settings", "History", "Recovery planner", "Overview", "Cleanup"]
     advice: str
     basis: str
 
@@ -235,7 +235,8 @@ def recommendation(criteria, evidence, report):
         page = "Overview"
         advice = "Compare the free-space chart with recent investigation coverage."
     elif intent in {"development", "cache"}:
-        advice = "Check the owning application before using its maintenance controls."
+        page = "Cleanup"
+        advice = "Review the default pip wheel cache separately. Manage other caches in their owning applications."
     return NextStep(page=page, advice=advice, basis=basis)
 
 

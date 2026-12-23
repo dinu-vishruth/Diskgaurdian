@@ -26,3 +26,13 @@ CREATE TABLE IF NOT EXISTS searches (
     id TEXT PRIMARY KEY, at REAL NOT NULL, volume TEXT NOT NULL,
     title TEXT NOT NULL, criteria TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS cache_rules (
+    id TEXT PRIMARY KEY, at REAL NOT NULL, drive TEXT NOT NULL, volume TEXT NOT NULL,
+    path TEXT NOT NULL, size INTEGER NOT NULL, minimum_hours INTEGER NOT NULL,
+    active INTEGER NOT NULL, data TEXT NOT NULL, UNIQUE(volume,path)
+);
+CREATE TABLE IF NOT EXISTS cache_receipts (
+    id TEXT PRIMARY KEY, at REAL NOT NULL, volume TEXT NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS cache_time ON cache_receipts(at DESC);

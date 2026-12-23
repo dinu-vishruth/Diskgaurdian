@@ -26,6 +26,10 @@ flowchart LR
   Executor --> DB
   G -->|opt-in only| Index[Rebuildable index maintenance]
   Index --> DB
+  G -->|explicit review or scheduled rule| Maintenance[Wheel maintenance]
+  Maintenance --> Evidence[Read-only pip evidence checks]
+  Maintenance -->|validated handle only| Native[Windows file disposition]
+  Maintenance --> DB
 ```
 
 ```mermaid
@@ -71,6 +75,8 @@ See [SQL DDL](../backend/schema.sql). SQLite uses WAL, full synchronization and 
 | proposals | Exact immutable action input, status, verified destination receipt and recovery metrics |
 | events | Chronological structured decisions and trace IDs |
 | usage | UTC monthly cloud reservations and reported tokens |
+| cache_rules | Individually authorized pip paths, volume and cache identities, private SHA-256 fingerprints, minimum age and suspension flag |
+| cache_receipts | Attempt ID, time, volume, authoritative status and JSON outcome with logical bytes and free-space readings |
 | notes | User-authored memory with explicit edit and delete |
 | searches | ID, timestamp, monitored volume identity, user-entered title and validated diagnostic criteria. Subject to history retention. |
 
@@ -86,7 +92,7 @@ For an hour, day, week and rolling 30-day window, the nearest comparable sample 
 2. **SQLite and structured diagnostics.** Keep exact decisions, timestamps and supporting observations. Use bounded lookups and local matching. No semantic store or model reasoning log. Resetting history also removes restore evidence.
 3. **User-mode scheduling.** Use a thread, [per-user logon startup](https://learn.microsoft.com/en-us/windows/win32/setupapi/run-and-runonce-registry-keys) and a native [notification icon](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/ns-shellapi-notifyicondataw). No elevated service or scheduled task is required. The user must be logged in.
 4. **Bounded AI.** Both inference protocols share a selection contract. The model can request additional evidence from a catalog. Only the application renders conclusions and file actions. This limits conversational flexibility and protects untrusted metadata.
-5. **Fail closed on unsupported transfers.** Require local NTFS, one data stream, one link, explicit approval and exclusive handles. Ordinary user permissions and the owning application's supported tools take precedence over generic cleanup. There is no third-party purge integration.
+5. **Fail closed on unsupported transfers.** Require local NTFS, one data stream, one link, explicit approval and exclusive handles. Ordinary user permissions and the owning application's supported tools take precedence over generic cleanup. [Decision 14](cleanup.md) explains the narrow exception for individually reviewed pip wheels.
 
 Version 0.3 adds [application evidence, index updates and local comparisons](scanner.md). One SQLite transaction commits the folder baselines, report, index changes and continuation. The comparison service shares the job gate and reads both files only through validated Windows handles. It has no execution permissions and is outside the model tool catalog.
 

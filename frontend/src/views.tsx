@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CacheLog, type Receipt } from './Cleanup';
 import { Applications, Duplicates, type Insights } from './Insights';
 import { FinalReview, TransferReview } from './Recovery';
 import { ArrowUpRight, ChevronRight, Database, File, FolderOpen, LockKeyhole, ShieldCheck, TriangleAlert, X } from 'lucide-react';
@@ -375,6 +376,7 @@ export function Records({
   const [proposals, set] = useState<Proposal[]>([]),
     [selected, pick] = useState<string[]>([]),
     [events, audit] = useState<any[]>([]);
+  const [receipts, logCleanup] = useState<Receipt[]>([]);
   const [notes, memory] = useState<any[]>([]),
     [note, edit] = useState({
       id: null as string | null,
@@ -390,6 +392,7 @@ export function Records({
       if (history) {
         audit(await api('history'));
         memory(await api('notes'));
+        logCleanup((await api('maintenance')).receipts);
       }
     });
   }, [revision, history, data.job?.drive, data.pending, data.transfer?.id]);
@@ -442,6 +445,7 @@ export function Records({
     <button disabled={deciding||!marked.length} onClick={() => decide(marked, 'approved')}>Review selected ({marked.length})</button>
   </div>}
   {history && <>
+    <CacheLog receipts={receipts}/>
     <h2>Investigation reports</h2>
     {data.disks.filter(d => d.limits).map(d => <div className="card entry" key={d.volume}>
       <h3>Local Disk ({d.drive}:)</h3>
@@ -526,7 +530,7 @@ export function Records({
       <div className="row between">
         <h3>Audit trail</h3>
         <button onClick={() => {
-            if (confirm('Erase all investigations, saved searches, chat context, samples, notes, index entries, decisions and audit history? Your settings, credentials and usage counters will remain.')) run(async () => {
+            if (confirm('Erase all investigations, pip cleanup rules and receipts, saved searches, chat context, samples, notes, index entries, decisions and audit history? Your settings, credentials and usage counters will remain.')) run(async () => {
               await api('forget', {});
               clearChat?.();
               refresh(x => x + 1);

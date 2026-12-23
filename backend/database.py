@@ -49,6 +49,9 @@ class Store:
             for row in db.execute("SELECT id FROM proposals WHERE status='executing'").fetchall():
                 self.event("interrupted", row["id"], review_destination=True)
             db.execute("UPDATE proposals SET status='interrupted' WHERE status='executing'")
+            for row in db.execute("SELECT id FROM cache_receipts WHERE status='executing'").fetchall():
+                self.event("cache_interrupted", row["id"])
+            db.execute("UPDATE cache_receipts SET status='interrupted' WHERE status='executing'")
             for row in db.execute("SELECT key,value FROM kv WHERE key LIKE 'monitor:%'").fetchall():
                 m = decode(row["value"])
                 if m["state"] in ("INVESTIGATING", "EXECUTING", "VERIFYING"):
@@ -106,6 +109,14 @@ class Store:
                 if not old or w not in old.drives:
                     self.set("monitor:" + w.volume, asdict(Monitor()))
             db.execute("UPDATE proposals SET status='expired' WHERE status IN ('pending','skipped')")
+            for rule in db.execute("SELECT id,drive,volume FROM cache_rules WHERE active=1").fetchall():
+                watch = next(
+                    (w for w in s.drives if w.volume == rule["volume"] and w.drive == rule["drive"]),
+                    None,
+                )
+                if not watch or not old or watch not in old.drives or old.protected != s.protected:
+                    db.execute("UPDATE cache_rules SET active=0 WHERE id=?", (rule["id"],))
+                    self.event("cache_rule_suspended", rule["id"], reason="scope_changed")
             self.set("settings", s.model_dump())
             self.set("settings_version", uid())
             for row in db.execute(
@@ -320,8 +331,11 @@ class Store:
                 file_index=120000,
                 proposals=2000,
                 searches=100,
+                cache_receipts=500,
             ).items():
-                condition = "status!='executing' AND " if table == "proposals" else ""
+                condition = (
+                    "status!='executing' AND " if table in {"proposals", "cache_receipts"} else ""
+                )
                 db.execute(f"DELETE FROM {table} WHERE {condition}at<?", (cutoff,))
                 db.execute(
                     f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} WHERE {condition}1 ORDER BY at DESC LIMIT -1 OFFSET ?)",
@@ -341,6 +355,8 @@ class Store:
             if erase:
                 db.execute("DELETE FROM notes")
                 db.execute("DELETE FROM searches")
+                db.execute("DELETE FROM cache_rules")
+                db.execute("DELETE FROM cache_receipts")
                 db.execute("DELETE FROM kv WHERE key LIKE 'cursor:%' OR key LIKE 'cycle:%'")
                 self.event("history_erased")
         with self.lock:

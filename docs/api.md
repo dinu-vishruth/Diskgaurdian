@@ -9,7 +9,7 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 | GET /api/overview | Current disks, matching volume IDs, byte capacities, user limits, state, aggregate history, six recent reports per connected monitored volume, job, preferences, defaults, pending count and credential presence |
 | POST /api/settings | Complete Settings document. Supply one or more entries with drive letter, volume, unit, trigger and target. Destination requires its current volume ID. Changes are validated before saving. |
 | POST /api/investigate | Selected drive. Returns 202 when the worker starts. Poll overview for job progress and reports. |
-| POST /api/cancel | Signal cancellation of the current metadata scan, folder refresh or duplicate comparison |
+| POST /api/cancel | Signal cancellation of the current metadata scan, folder refresh, duplicate comparison or cache checks before removal |
 | GET /api/index | Supply drive and the latest report ID as report. Returns indexed file count, logical bytes, category totals, application evidence, unassigned bytes and candidate groups for the current cycle. |
 | POST /api/refresh | Supply drive, report and indexed identity. Re-enumerates the direct parent and returns refreshed. Requires complete coverage to publish. |
 | POST /api/duplicates/compare | Supply drive, report, exactly two distinct identities and boolean consent set to true. Returns id, outcome, compared bytes per file, size and seconds. Check for identical, different, cancelled or timed_out. Poll overview for job.completed and job.total. |
@@ -29,15 +29,21 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 | POST /api/transfers/inspect | Exact retained id and optional boolean verify. Defaults to metadata only. True explicitly requests a local read of the recorded destination for integrity comparison. No raw digest is returned. |
 | POST /api/propose | Drive, indexed identity, target drive and required boolean remove. Returns a pending operation ID. The server constructs the path. |
 | POST /api/decide | Exact ID and action. Choices are approved, rejected, skipped, protect_file, protect_folder or restore. Restore creates a new pending operation. |
+| GET /api/maintenance | All active and suspended rules and up to 100 recent receipts. Excludes private fingerprints. |
+| POST /api/maintenance/preview | Monitored drive letter, volume ID and `allow_local_read: true`. Returns a single-use preview, exclusions and coverage. |
+| POST /api/maintenance/decide | Preview ID (`preview`), wheel `identity`, `confirmed: true` and `action`. Use `remove_once` for a receipt or `authorize_identical` with integer `minimum_hours` (1–87600) for a rule. |
+| POST /api/maintenance/revoke | Supply the rule `id` to revoke it, including while its drive is offline. |
 | GET /api/history | Up to 300 recent structured events with trace IDs |
 | GET /api/models | Discover installed local Ollama models without generating a response |
 | POST /api/credential | Write-only key. An empty string removes it. |
 | GET or POST /api/notes | List local notes, save body with optional id, or delete a given id with an empty body |
-| POST /api/forget | Clear history, notes, index, baselines, proposal records and continuation cursors |
+| POST /api/forget | Clear history, notes, index, baselines, proposal records, pip rules, receipts and continuation cursors |
 | GET /api/schema | FastAPI OpenAPI specification |
 | POST /api/quit | Ask the server to stop when idle |
 
-Preview IDs are single use. They expire after ten minutes and can be evicted sooner. Request a new preview after any queue error. The server accepts no client-supplied paths, byte amounts or permissions in a preview or queue request. Each reviewed move still needs its own authenticated decision. The UI sends a sequence of decisions for a confirmed batch and stops if an item does not verify. See [recovery semantics](recovery.md).
+Maintenance never accepts a path, pattern or hash from the caller. Treat only a receipt with `status` equal to `verified` as a confirmed removal. A rule response indicates permission only. On connection loss check History before requesting another preview. See [cleanup semantics](cleanup.md).
+
+Recovery plan preview IDs are single use. They expire after ten minutes and can be evicted sooner. Request a new preview after any queue error. The server accepts no client-supplied paths, byte amounts or permissions in a preview or queue request. Each reviewed move still needs its own authenticated decision. The UI sends a sequence of decisions for a confirmed batch and stops if an item does not verify. See [recovery semantics](recovery.md).
 
 ## Read-only example
 

@@ -17,6 +17,7 @@ from .config import Settings
 from .database import uid
 from .dialog import Conversation
 from .executor import Approvals
+from .maintenance import Maintenance
 from .monitoring import S
 from .planner import Planner
 from .scanner import check_path, scan
@@ -42,10 +43,13 @@ class IncompleteRefresh(ValueError):
 
 
 class Guardian:
-    def __init__(self, store, discover=monitoring.discover, startup=None, notify=None):
+    def __init__(
+        self, store, discover=monitoring.discover, startup=None, notify=None, *, wheel_root=None
+    ):
         self.store = store
         self.discover = discover
         self.approvals = Approvals(store, discover)
+        self.maintenance = Maintenance(self, wheel_root)
         self.planner = Planner(self)
         self.chat = Conversation(self)
         self.lock = threading.Lock()
@@ -88,6 +92,7 @@ class Guardian:
                 self.startup(s.startup)
             self.store.save(s)
             self.planner.clear()
+            self.maintenance.clear()
             self.chat.clear()
             self.store.prune(s.retention)
             self.observe(s, disks)
@@ -244,7 +249,11 @@ class Guardian:
                 if reason == "daily" or (s.daily and datetime.now().strftime("%H:%M") >= s.daily):
                     m.daily = datetime.now().date().isoformat()
             if reason in {"threshold", "daily"} and after.free < w.limits(after.total)[1]:
-                after = self.perform_approved_cache_maintenance(s, w, after, m, trace)
+                receipt = self.maintenance.automatic(s, w, after, m, trace)
+                if receipt is None:
+                    after = self.perform_approved_cache_maintenance(s, w, after, m, trace)
+                else:
+                    after = self.watch(drive)[2]
             m.sample(w, after, any(x["volume"] == v for x in self.store.pending()))
             self.store.sample(after)
             self.store.event(

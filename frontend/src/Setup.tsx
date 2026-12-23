@@ -182,6 +182,7 @@ export function Setup({
           protected: draft.protected.map(x => x.trim()).filter(Boolean)
         })} />
       {toggle('auto_index_cleanup', 'Allow automatic cleanup of DiskGuardian’s file index', 'Only during scheduled low-space investigations on the database drive. Removes cached metadata. Rebuild by scanning again. No personal file deletion.')}
+      <p>Manage individual pip wheel permissions in Cleanup after setup. They start disabled. Changes to protected paths or a watched drive suspend affected rules.</p>
       <p>System files, recognized code and sensitive data are protected. Unknown items have no available action.</p>
     </section>
   </>}

@@ -32,10 +32,18 @@ Select a B file, choose another local NTFS drive and select **Review copy** or *
 
 For a verified move, choose **History → Review return transfer**. Approve the reverse move separately. The original directory must still exist, the original name must be unused and the destination copy must remain unchanged. There is no automated undo for a copy or repeated reversal chain.
 
+## Cleanup
+
+Select the monitored NTFS drive containing your default Windows pip cache. Under **Cleanup**, consent to a local read and choose **Inspect cache**. Review the full path, size, modification date and package. Skip anything you might need for offline installation.
+
+**Remove once** permanently removes the selected wheel now. **Enable this rule** saves permission for scheduled low-storage removal of this wheel and byte-identical rebuilds at the same location. Set the minimum age in hours. Neither option is selected by default. Use **Revoke** to withdraw a rule. Removal bypasses the Recycle Bin. There is no undo.
+
+Check **History** for the outcome and any remaining gap to your target. See [cleanup and troubleshooting](cleanup.md) for the evidence requirements, recovery limits and rule suspension conditions.
+
 ## Recovery and memory
 
 If an interruption or error is reported, inspect both full paths before trying again. Use **History → Inspect transfer** to see the source, destination and any recorded `.guardian-<id>.partial` location. If available, **Verify destination contents** performs a local integrity check with separate confirmation. Never treat a partial file as a complete backup. If the original is missing, preserve the destination, verify it independently or recover from a backup. After interruption the app marks in-flight operations for review and never replays removal. A final file can exist even when the last status could not be recorded.
 
 The optional **automatic index cleanup** permission covers only DiskGuardian’s own cached file rows on the database drive during low-space scheduled investigations. The report remains. A later scan rebuilds the index. It can reclaim little or no physical space. For larger gains, review personal transfers or use a supported maintenance option in the owning app. DiskGuardian does not reconfigure Windows Storage Sense.
 
-Settings edits persist immediately on save. In History you can inspect recent reports, actions and decisions, add or edit private notes and clear local investigation history. Clearing removes saved searches, conversation context, return receipts and pending proposals. It keeps settings, the credential, monitor state, monthly usage accounting and a record of the reset. Remove the key separately in Settings. Close other open dashboard tabs to discard in-memory views. Before uninstalling, disable Start with Windows, quit and keep any files transferred outside the application directory. Profile data lives under `%LOCALAPPDATA%\DiskGuardianAI`.
+Settings edits persist immediately on save. In History you can inspect recent reports, actions and decisions, add or edit private notes and clear local investigation history. Clearing removes saved searches, conversation context, return receipts, pending proposals, pip rules and maintenance receipts. It keeps settings, the credential, monitor state, monthly usage accounting and a record of the reset. Remove the key separately in Settings. Close other open dashboard tabs to discard in-memory views. Before uninstalling, disable Start with Windows, quit and keep any files transferred outside the application directory. Profile data lives under `%LOCALAPPDATA%\DiskGuardianAI`.

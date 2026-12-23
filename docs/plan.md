@@ -12,7 +12,7 @@ The MVP is a single-user Windows process, a loopback dashboard, a setup wizard, 
 2. Use a small in-process scheduler with optional logon startup. No admin service, continuous volume crawler, arbitrary shell or remote management. Bound metadata work and report coverage. Do not infer deleted files from a partial crawl.
 3. Use normalized time series with bounded JSON reports and a rebuildable file index. Never save file contents or raw chat. Prefer transparent window statistics to embeddings. No vector store.
 4. Constrain optional model output to selections from a tool catalog and evidence IDs. The application constructs all user-facing facts and action parameters. Send only controlled categories and numbers to cloud models with consent. There is no cloud fallback.
-5. Default deny. Offer transfer only for recognized personal files. Use exclusive handles, no-clobber commit, verification and a distinct removal authorization. Limit unattended cleanup to our own regenerable metadata index. No third-party cache purges without a safe, independently verifiable integration.
+5. Default deny. Offer transfer only for recognized personal files. Use exclusive handles, no-clobber commit, verification and a distinct removal authorization. Limit unattended maintenance to separately approved index cleanup and exact pip wheel rules. Require a verified outcome for each operation.
 
 ## Test strategy and gates
 
@@ -33,3 +33,4 @@ Use fake capacities, a controllable clock, disposable SQLite databases, syntheti
 | 11 · 0.2 | Plan to a user-defined target, confirm exact moves, cancel before commit, and inspect interrupted transfers without replay. See [implementation and trade-offs](recovery.md) and [acceptance results](validation.md). |
 | 12 · 0.3 | Attribute applications, refresh the metadata index incrementally, and compare two eligible files only with consent. See [scanner design and acceptance](scanner.md). |
 | 13 · 0.4 | Resolve bounded follow-ups, rerun user-saved searches and verify provider contracts. See [assistant design](assistant.md) and [test evidence](validation.md). |
+| 14 · 0.5 | Inspect supported pip cache entries with consent, bind approvals to an exact artifact, suspend interrupted rules and verify removal separately from free space. See [cleanup design](cleanup.md) and [validation](validation.md). |

@@ -18,6 +18,7 @@ import uvicorn
 from .api import create_app
 from .database import Store
 from .desktop import Tray, set_startup
+from .pip_cache import default_wheels
 from .providers import dpapi
 from .service import Guardian
 
@@ -78,7 +79,12 @@ def main():
                     raise ValueError("Startup is only available on the default profile")
                 set_startup(enabled)
 
-            g = Guardian(store, startup=startup, notify=tray.notify if tray else None)
+            g = Guardian(
+                store,
+                startup=startup,
+                notify=tray.notify if tray else None,
+                wheel_root=None if args.data_dir else default_wheels(),
+            )
 
             def shutdown():
                 server.should_exit = True

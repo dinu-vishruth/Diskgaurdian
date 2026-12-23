@@ -25,7 +25,7 @@ TOOLS = {
     "get_storage_history": "Recent measured changes",
     "get_user_preferences": "Watermarks and policy",
     "estimate_recoverable_space": "Reviewable logical bytes",
-    "generate_cleanup_proposal": "Assess index maintenance eligibility",
+    "generate_cleanup_proposal": "Report existing cleanup permissions",
     "generate_relocation_proposal": "Reviewable personal files",
     "estimate_action_impact": "Possible source bytes if moved",
     "check_action_permissions": "Deterministic file classifications",
@@ -132,6 +132,17 @@ class Investigation:
                     ),
                     **facts,
                 }
+            cleanup = self.store.rows(
+                """SELECT count(*) AS n,sum(json_extract(data,'$.verified_logical')) AS total
+                FROM cache_receipts WHERE volume=? AND status='verified'""",
+                self.w.volume,
+            )[0]
+            if cleanup["n"]:
+                facts = {
+                    "Verified pip cache removal": cleanup["total"],
+                    "Verified pip cleanups": str(cleanup["n"]),
+                    **facts,
+                }
             return "observed", facts
         if n == "get_disk_usage":
             return "observed", {"Free": self.d.free, "Total": self.d.total}
@@ -217,10 +228,14 @@ class Investigation:
                 "Gap to your recovery target": max(0, self.w.limits(self.d.total)[1] - self.d.free),
             }
         if n == "generate_cleanup_proposal":
+            count = self.store.rows(
+                "SELECT count(*) AS n FROM cache_rules WHERE volume=? AND active=1", self.w.volume
+            )[0]["n"]
             return "recommendation", {
-                "Index policy": "Only the rebuildable file index"
-                if self.s.auto_index_cleanup
-                else "No automatic cleanup enabled"
+                "DiskGuardian index": "Enabled" if self.s.auto_index_cleanup else "Off",
+                "Active pip rules on this volume": str(count),
+                "Scheduled checks": "Enabled" if self.s.monitoring else "Paused",
+                "Review": "Open Cleanup to inspect the local pip cache. Chat cannot run maintenance.",
             }
         if n == "request_user_approval":
             return "recommendation", {
@@ -337,9 +352,9 @@ class Investigation:
                 source = "offline fallback"
         message = {
             "permissions": "Policy labels below describe these indexed files. Chat cannot approve, delete or change them.",
-            "outcomes": "These are retained reviews on this source volume. Verified logical bytes can differ from the change in free space."
+            "outcomes": "These are retained transfer reviews and verified pip cleanups on this volume. Verified logical bytes can differ from the change in free space."
             if intent == "outcomes" and self.results["review_history"].rows
-            else "There are no retained transfer reviews on this drive.",
+            else "There are no retained reviews or verified pip cleanups on this drive.",
             "protect": "Add the full folder path in Settings → Protection. Chat cannot change permissions.",
             "explain": "Copy keeps the original. Move authorizes removal only after a verified copy. Existing references may break. No action has run.",
             "duplicate": "Matching size and extension are clues only. Choose two files under Storage explorer → Duplicates to compare their contents locally.",

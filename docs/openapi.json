@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DiskGuardian AI",
-    "version": "0.4.0"
+    "version": "0.5.0"
   },
   "paths": {
     "/api/overview": {
@@ -530,6 +530,144 @@
                 "schema": {
                   "$ref": "#/components/schemas/ProviderStatus"
                 }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance": {
+      "get": {
+        "summary": "Maintenance",
+        "operationId": "maintenance_api_maintenance_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CleanupState"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/preview": {
+      "post": {
+        "summary": "Cache Preview",
+        "operationId": "cache_preview_api_maintenance_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectCache"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Preview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/decide": {
+      "post": {
+        "summary": "Cache Decide",
+        "operationId": "cache_decide_api_maintenance_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CacheDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Receipt"
+                    },
+                    {
+                      "$ref": "#/components/schemas/Rule"
+                    }
+                  ],
+                  "title": "Response Cache Decide Api Maintenance Decide Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/maintenance/revoke": {
+      "post": {
+        "summary": "Cache Revoke",
+        "operationId": "cache_revoke_api_maintenance_revoke_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Operation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           },
@@ -1148,6 +1286,55 @@
         ],
         "title": "Ask"
       },
+      "CacheDecision": {
+        "properties": {
+          "preview": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Preview"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^\\d+:\\d+$",
+            "title": "Identity"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "remove_once",
+              "authorize_identical"
+            ],
+            "title": "Action"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          },
+          "minimum_hours": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 87600.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimum Hours"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "preview",
+          "identity",
+          "action",
+          "confirmed"
+        ],
+        "title": "CacheDecision"
+      },
       "Candidate": {
         "properties": {
           "identity": {
@@ -1228,6 +1415,31 @@
           "suggested"
         ],
         "title": "Choice"
+      },
+      "CleanupState": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/Rule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/Receipt"
+            },
+            "type": "array",
+            "title": "Receipts"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rules",
+          "receipts"
+        ],
+        "title": "CleanupState"
       },
       "CompareRequest": {
         "properties": {
@@ -1688,6 +1900,33 @@
         ],
         "title": "Insights"
       },
+      "InspectCache": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "volume": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Volume"
+          },
+          "allow_local_read": {
+            "type": "boolean",
+            "title": "Allow Local Read"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "volume",
+          "allow_local_read"
+        ],
+        "title": "InspectCache"
+      },
       "InspectRequest": {
         "properties": {
           "id": {
@@ -1773,7 +2012,8 @@
               "Settings",
               "History",
               "Recovery planner",
-              "Overview"
+              "Overview",
+              "Cleanup"
             ],
             "title": "Page"
           },
@@ -2000,6 +2240,63 @@
         ],
         "title": "Plan"
       },
+      "Preview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "volume": {
+            "type": "string",
+            "title": "Volume"
+          },
+          "expires_at": {
+            "type": "number",
+            "title": "Expires At"
+          },
+          "entries": {
+            "type": "integer",
+            "title": "Entries"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Excluded"
+          },
+          "limited": {
+            "type": "boolean",
+            "title": "Limited"
+          },
+          "wheels": {
+            "items": {
+              "$ref": "#/components/schemas/Wheel"
+            },
+            "type": "array",
+            "title": "Wheels"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "drive",
+          "volume",
+          "expires_at",
+          "entries",
+          "excluded",
+          "limited",
+          "wheels"
+        ],
+        "title": "Preview"
+      },
       "PreviewRequest": {
         "properties": {
           "drive": {
@@ -2222,6 +2519,155 @@
         ],
         "title": "QueueResult"
       },
+      "Receipt": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "at": {
+            "type": "number",
+            "title": "At"
+          },
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "volume": {
+            "type": "string",
+            "title": "Volume"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "once",
+              "automatic"
+            ],
+            "title": "Mode"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rule"
+          },
+          "investigation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investigation"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "executing",
+              "verified",
+              "failed",
+              "uncertain",
+              "interrupted",
+              "cancelled"
+            ],
+            "title": "Status"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          },
+          "before": {
+            "type": "integer",
+            "title": "Before"
+          },
+          "target": {
+            "type": "integer",
+            "title": "Target"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "observed_delta": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observed Delta"
+          },
+          "shortfall": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shortfall"
+          },
+          "verified_logical": {
+            "type": "integer",
+            "title": "Verified Logical",
+            "default": 0
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "at",
+          "drive",
+          "volume",
+          "path",
+          "mode",
+          "status",
+          "size",
+          "modified",
+          "before",
+          "target"
+        ],
+        "title": "Receipt"
+      },
       "Refresh": {
         "properties": {
           "drive": {
@@ -2249,6 +2695,59 @@
           "report"
         ],
         "title": "Refresh"
+      },
+      "Rule": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "volume": {
+            "type": "string",
+            "title": "Volume"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "at": {
+            "type": "number",
+            "title": "At"
+          },
+          "minimum_hours": {
+            "type": "integer",
+            "maximum": 87600.0,
+            "minimum": 1.0,
+            "title": "Minimum Hours"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "drive",
+          "volume",
+          "path",
+          "size",
+          "at",
+          "minimum_hours",
+          "active"
+        ],
+        "title": "Rule"
       },
       "SaveSearch": {
         "properties": {
@@ -2705,6 +3204,47 @@
           "target"
         ],
         "title": "Watch"
+      },
+      "Wheel": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^\\d+:\\d+$",
+            "title": "Identity"
+          },
+          "package": {
+            "type": "string",
+            "title": "Package"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity",
+          "package",
+          "version",
+          "path",
+          "size",
+          "modified"
+        ],
+        "title": "Wheel"
       }
     },
     "securitySchemes": {

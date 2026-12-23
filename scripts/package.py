@@ -94,7 +94,7 @@ def package(target):
                 and src.suffix in {".py", ".js", ".txt", ".css", ".sql", ".md", ".html", ".json"}
             ):
                 copy(src, target / src.relative_to(ROOT))
-    for src in ["launch.py", "README.md", "scripts/transfer_smoke.py"]:
+    for src in ["launch.py", "README.md", "scripts/transfer_smoke.py", "scripts/cache_smoke.py"]:
         if (ROOT / src).exists():
             copy(ROOT / src, target / src)
     for pkg in ["react", "react-dom", "scheduler", "lucide-react", "loose-envify", "js-tokens"]:

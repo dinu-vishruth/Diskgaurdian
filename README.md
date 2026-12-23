@@ -2,9 +2,13 @@
 
 A local Windows storage investigator with a React dashboard, SQLite history, bounded diagnostic tools and individually reviewed NTFS transfers. The app works offline. You supply every drive’s trigger and recovery target.
 
-**Release status — 0.4.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
+**Release status — 0.5.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
 
-## New in 0.4.0
+## New in 0.5.0
+
+[Cleanup](docs/cleanup.md) lets you inspect supported pip wheel cache entries locally, then choose whether to remove one file now or allow a scheduled low-storage rule for that exact artifact. Both require explicit confirmation. **Removal is permanent and bypasses the Recycle Bin.** History separates verified logical bytes removed from the change in free space.
+
+## Investigation assistant introduced in 0.4.0
 
 The [investigation assistant](docs/assistant.md) follows references to earlier results, explains which checks produced its answer and links to a review screen. Save a diagnostic search locally to run it again against fresh evidence. Raw questions stay out of SQLite. Follow-ups expire when the underlying report or settings change.
 
@@ -49,7 +53,7 @@ uv run python -m scripts.smoke
 uv run python -I launch.py
 ```
 
-For this prepared workspace, dependencies and assets are already staged. Run `.\.venv\Scripts\python.exe -I launch.py` to launch without resolving packages. Use `--data-dir .local\preview` for a separate local profile. Startup registration is unavailable on custom profiles. Do not configure real drives when testing transfers. Run the automated fixtures instead.
+For this prepared workspace, dependencies and assets are already staged. Run `.\.venv\Scripts\python.exe -I launch.py` to launch without resolving packages. Use `--data-dir .local\preview` for a separate local profile. Startup registration and pip maintenance are unavailable on custom profiles. Do not configure real drives when testing transfers. Run the automated fixtures instead.
 
 ## Capabilities and limits
 
@@ -57,7 +61,7 @@ For this prepared workspace, dependencies and assets are already staged. Run `.\
 - Incremental metadata sampling, category and app hints, folder deltas, opt-in duplicate comparisons and deterministic threshold forecasts. Results explicitly report partial coverage.
 - An offline assistant plus optional Ollama and consented Groq diagnostic planning. Model output is limited to validated tool selections. Chat cannot grant or execute approvals.
 - Target-based recovery planning, destination reservations and one-time batch review.
-- One opt-in automatic policy for the application's own rebuildable metadata index. Third-party caches are investigation-only. There is no general delete operation.
+- Independent opt-in permissions for DiskGuardian's rebuildable metadata index and individual pip wheels. All other third-party caches remain investigation-only. There is no general delete operation.
 - Copy and move are distinct decisions. Moves require a successful verified copy before original removal. A return move requires a separate approval. Naming conflicts, alternate streams and unsafe paths block transfers.
 
 ## Documentation

@@ -17,6 +17,7 @@ from .database import decode, uid
 from .dialog import Answer, Ask, EditSearch, SavedSearch, SaveSearch
 from .duplicates import CompareRequest, Comparison, compare_pair
 from .insights import Insights, insights
+from .maintenance import CacheDecision, CleanupState, InspectCache, Preview, Receipt, Rule
 from .planner import Plan, PreviewRequest, QueueRequest, QueueResult
 from .policy import classify
 from .providers import LLMProvider, ProviderStatus, ProviderTest, dpapi
@@ -63,7 +64,7 @@ def error(status, message):
 
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.4.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
@@ -204,6 +205,25 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
                 raise ValueError("Confirm the current saved provider and model first")
             return LLMProvider(s, store, uid()).probe()
 
+    @app.get("/api/maintenance")
+    def maintenance() -> CleanupState:
+        return g.maintenance.state()
+
+    @app.post("/api/maintenance/preview")
+    def cache_preview(body: InspectCache) -> Preview:
+        with g.gate():
+            return g.maintenance.preview(body)
+
+    @app.post("/api/maintenance/decide")
+    def cache_decide(body: CacheDecision) -> Receipt | Rule:
+        with g.gate():
+            return g.maintenance.decide(body)
+
+    @app.post("/api/maintenance/revoke")
+    def cache_revoke(body: Operation):
+        with g.gate():
+            return g.maintenance.revoke(body.id)
+
     @app.post("/api/plans")
     def preview(body: PreviewRequest) -> Plan:
         with g.gate():
@@ -311,6 +331,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
                 raise ValueError("Finish setup first")
             store.prune(0, True)
             g.planner.clear()
+            g.maintenance.clear()
             g.chat.clear()
             return {"cleared": True}
 

@@ -1,12 +1,13 @@
 import { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Activity, Target, Bell, ClipboardCheck, FolderOpen, History, LayoutDashboard, Moon, PanelLeft, Power, ScanSearch, Settings as Cog, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
+import { Activity, Archive, Target, Bell, ClipboardCheck, FolderOpen, History, LayoutDashboard, Moon, PanelLeft, Power, ScanSearch, Settings as Cog, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
 import { api, bytes, Emblem, Overview, Page } from './shared';
+import { Cleanup } from './Cleanup';
 import { Setup } from './Setup';
 import { Dashboard, Assistant, Chat, Records, Explorer } from './views';
 import { Planner, TransferProgress } from './Recovery';
 import './app.css';
-const pages: [Page, typeof Activity][] = [['Overview', LayoutDashboard], ['Storage explorer', FolderOpen], ['Recovery planner', Target], ['AI assistant', Sparkles], ['Approvals', ClipboardCheck], ['History', History], ['Settings', Cog]];
+const pages: [Page, typeof Activity][] = [['Overview', LayoutDashboard], ['Storage explorer', FolderOpen], ['Recovery planner', Target], ['AI assistant', Sparkles], ['Approvals', ClipboardCheck], ['Cleanup', Archive], ['History', History], ['Settings', Cog]];
 if (location.hash) {
   sessionStorage.setItem('guardian', location.hash.slice(1));
   history.replaceState(null, '', location.pathname);
@@ -165,6 +166,7 @@ function App() {
         <Activity />
         <div className="grow">{data.job.reason==='compare' ?
           <>Comparing locally on {data.job.drive}: · {bytes(data.job.completed||0)} of {bytes(data.job.total||0)} per file</> :
+          data.job.reason.startsWith('cache_')?<>Checking the pip cache on {data.job.drive}: · Local verification</> :
           <>Investigating {data.job.drive}: · Reading {data.job.reason==='folder'?'folder ':''}metadata</>}</div>
         <button onClick={() => run(() => api('cancel', {}))}>Cancel</button>
       </div>}
@@ -178,7 +180,7 @@ function App() {
           skip(true);
           nav('Overview');
           success('Preferences saved.');
-        }} /> : page === 'Overview' ? <Dashboard {...props} /> : page === 'Storage explorer' ? <Explorer key={d?.volume + String(d?.reports[0]?.id)} {...props} /> : page === 'Recovery planner' ? <Planner key={d?.volume} {...props}/> : page === 'AI assistant' ? d?.limits ? <Assistant key={d.volume} {...props} chat={chat} setChat={setChat} /> : <p>Select a monitored drive.</p> : <Records {...props} clearChat={()=>setChat([])} track={track} history={page === 'History'} />}
+        }} /> : page === 'Overview' ? <Dashboard {...props} /> : page === 'Storage explorer' ? <Explorer key={d?.volume + String(d?.reports[0]?.id)} {...props} /> : page === 'Recovery planner' ? <Planner key={d?.volume} {...props}/> : page === 'Cleanup' ? <Cleanup key={d?.volume} {...props}/> : page === 'AI assistant' ? d?.limits ? <Assistant key={d.volume} {...props} chat={chat} setChat={setChat} /> : <p>Select a monitored drive.</p> : <Records {...props} clearChat={()=>setChat([])} track={track} history={page === 'History'} />}
     </article>
   </main>
 </div>;

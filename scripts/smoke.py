@@ -60,10 +60,17 @@ def smoke(root):
                 raise AssertionError("Missing session check")
             assert json.loads(fetch("api/overview"))["settings"] is None
             schema = json.loads(fetch("api/schema"))
-            assert schema["info"]["version"] == "0.4.0"
+            assert schema["info"]["version"] == "0.5.0"
             assert "/api/plans/queue" in schema["paths"] and "/api/transfers/inspect" in schema["paths"]
             assert {"/api/index", "/api/refresh", "/api/duplicates/compare"} <= schema["paths"].keys()
             assert {"/api/searches", "/api/chat/clear", "/api/provider/test"} <= schema["paths"].keys()
+            assert {
+                "/api/maintenance",
+                "/api/maintenance/decide",
+                "/api/maintenance/preview",
+                "/api/maintenance/revoke",
+            } <= schema["paths"].keys()
+            assert json.loads(fetch("api/maintenance")) == {"rules": [], "receipts": []}
             assert json.loads(fetch("api/transfers/current")) is None
             assert (
                 subprocess.run(
@@ -78,6 +85,12 @@ def smoke(root):
             if proc.poll() is None:
                 proc.terminate()
                 proc.wait()
+    subprocess.run(
+        [cmd[0], "-I", "-B", str(root / "scripts" / "cache_smoke.py")],
+        check=True,
+        timeout=30,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
     subprocess.run(
         [cmd[0], "-I", "-B", str(root / "scripts" / "transfer_smoke.py")],
         check=True,

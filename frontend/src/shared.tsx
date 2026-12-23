@@ -68,6 +68,7 @@ export type Overview = {
   settings: Settings | null;
   defaults: Settings;
   job: null | {
+    id: string;
     drive: string;
     reason:string;
     completed?:number;
@@ -111,7 +112,7 @@ export type Proposal = {
   free_delta?: number;
   verified_logical?: number;
 };
-export type Page = 'Overview' | 'Storage explorer' | 'Recovery planner' | 'AI assistant' | 'Approvals' | 'History' | 'Settings';
+export type Page = 'Overview' | 'Storage explorer' | 'Recovery planner' | 'AI assistant' | 'Approvals' | 'Cleanup' | 'History' | 'Settings';
 export type Nav = (page: Page) => void;
 export type Run = (fn: () => Promise<unknown>) => void;
 export function bytes(n: number): string {
