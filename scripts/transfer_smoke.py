@@ -26,6 +26,7 @@ def run():
     from backend.database import Store, uid
     from backend.dialog import Ask, SaveSearch
     from backend.duplicates import CompareRequest, compare_pair
+    from backend.folders import FolderRef, FolderRequest, browse
     from backend.insights import insights
     from backend.monitoring import Disk, discover
     from backend.partials import PartialDecision, ReviewPartial
@@ -127,6 +128,13 @@ def run():
         assert compare_pair(g, pair).outcome == "identical"
         assert g.refresh("C", pair.identities[0], report)["refreshed"]
         assert source.read_bytes() == twin.read_bytes() == content
+        root = FolderRef(report=store.reports("test-source", 1)[0]["id"])
+        folders = browse(g, FolderRequest(drive="C", folder=root))
+        videos = next(x for x in folders.children if x.name == "Videos")
+        assert videos.size == 2 * len(content)
+        reply = g.chat.ask(Ask(drive="C", folder=videos.ref, text="Show largest files"))
+        assert not reply.savable and reply.inference.rounds == 0
+        assert {path for path, _ in reply.evidence[0].rows} == {str(source), str(twin)}
         # Simulate two interrupted attempts, strictly inside the disposable transfer roots.
         for action, original in [("finish_copy", source), ("discard_partial", twin)]:
             key = g.approvals.propose(store.settings().drives[0], Item.read(original), "D", True)
@@ -149,7 +157,7 @@ def run():
                 assert not final.exists() and result.verified_removed == 30000
         count = len({os.lstat(p).st_dev for p in roots})
         print(
-            f"Passed offline assistant, saved search, plan, approval, move, content verification, return, duplicate comparison, folder refresh and partial recovery using {count} NTFS volume(s)"
+            f"Passed offline assistant, saved search, plan, approval, move, content verification, return, duplicate comparison, folder refresh, folder navigation, scoped chat and partial recovery using {count} NTFS volume(s)"
         )
 
 

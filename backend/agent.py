@@ -89,6 +89,22 @@ RULES = [
 ]
 
 
+# Folder questions are answered locally. Drive history and actions have no folder scope.
+FOLDER_TOOLS = {
+    "growth": ["analyze_storage_growth"],
+    "investigate": ["get_largest_directories", "get_largest_files"],
+    "largest": ["get_largest_files", "get_largest_directories"],
+    "old": ["old_files"],
+    "permissions": ["check_action_permissions"],
+    "protect": ["check_action_permissions"],
+    "relocation": ["generate_relocation_proposal"],
+    "applications": ["application_usage"],
+    "development": ["inspect_development_storage", "identify_cache_usage"],
+    "cache": ["identify_cache_usage"],
+    "explain": ["request_user_approval"],
+}
+
+
 class Evidence(Strict):
     name: str
     status: Literal["observed", "estimate", "recommendation", "hypothesis", "unavailable"]
@@ -185,9 +201,9 @@ class Investigation:
                 }
             return "observed", {"Forecast status": f["detail"], **facts}
         if n == "analyze_storage_growth":
-            return "estimate", ({"Net per day": h["daily"]} if h["daily"] is not None else {}) | r.get(
-                "growth", {}
-            ).get("folders", {})
+            return "estimate", (
+                {"Net per day": h["daily"]} if h.get("daily") is not None else {}
+            ) | r.get("growth", {}).get("folders", {})
         if n == "get_largest_directories":
             return "estimate", r.get("folders", {})
         if n == "application_usage":
@@ -308,6 +324,16 @@ class Investigation:
         if self.video:
             self.items = [x for x in self.items if Path(x.path).suffix.lower() in VIDEO]
             self.eligible = [x for x in self.eligible if Path(x.path).suffix.lower() in VIDEO]
+        folder = self.r.get("scope")
+        if folder:
+            use_model = False
+            if intent not in FOLDER_TOOLS:
+                raise ValueError("This question needs drive-wide evidence. Exit folder mode to ask it.")
+            required = FOLDER_TOOLS[intent]
+            if intent == "largest" and re.search(r"\b(folders?|directories)\b", text, re.I):
+                required = ["get_largest_directories"]
+            elif intent == "largest" and (self.video or scoped or self.r.get("app_filter")):
+                required = ["get_largest_files"]
         for n in required:
             self.run(Selection(name=n, limit=limit))
         if criteria:
@@ -319,7 +345,7 @@ class Investigation:
                 and self.results[required[0]].rows
             ):
                 extra = ["check_action_permissions"]
-            if intent in {"growth", "investigate", "prevent"}:
+            if not folder and intent in {"growth", "investigate", "prevent"}:
                 extra = ["get_disk_usage"]
                 if self.h.get("sudden") or self.r.get("recurring"):
                     extra.append("identify_cache_usage")
@@ -389,6 +415,17 @@ class Investigation:
             "largest": "These are logical sizes from the available index.",
             "investigate": "Here is the available evidence. Folder totals cover directly observed files. A large folder alone does not establish the cause.",
         }[intent]
+        if folder:
+            message = {
+                "growth": "These are increases in direct files between comparable folder scans. The latest report retains up to 24 increases across the drive. No fixed time window is implied.",
+                "old": "Files are ordered by oldest modification date. Age does not imply disposability.",
+                "investigate": "Each child folder total includes its descendants.",
+                "relocation": "These are review candidates only. Copying retains the original.",
+            }.get(intent, message)
+            if required == ["get_largest_directories"]:
+                message = "Each child folder total includes its descendants."
+            if intent == "growth" and not self.results[required[0]].rows:
+                message += " No comparable increase is available here."
         # User-visible conclusions are computed from validated, locally observed evidence.
         if intent in ("growth", "prevent", "investigate"):
             period = (
@@ -396,7 +433,7 @@ class Investigation:
                 if criteria
                 else next((p for p in ["hour", "week", "month", "day"] if p in text.lower()), None)
             )
-            if period:
+            if period and not folder:
                 change = self.h.get("changes", {}).get(period)
                 if change is None:
                     message += f" I don’t have comparable samples for the last {period}."
@@ -416,6 +453,8 @@ class Investigation:
                 "largest": "get_largest_files",
                 "development": "inspect_development_storage",
             }.get(intent, "get_largest_directories")
+            if folder and required == ["get_largest_directories"]:
+                focus = required[0]
             evidence = self.results.get(focus)
             if evidence and evidence.rows:
                 candidates = [
@@ -449,6 +488,13 @@ class Investigation:
             message += " Run an investigation to collect file metadata."
         if intent in ("investigate", "growth", "prevent") and self.h.get("forecast"):
             message += " " + describe(self.h["forecast"])
+        if folder:
+            message = (
+                f"Folder index including descendants: {self.r['count']:,} files, "
+                f"{self.r['logical']:,} logical bytes. " + message
+            )
+            if intent == "relocation" or self.video or scoped or self.r.get("app_filter"):
+                message += " File diagnostics use up to 250 matching index entries."
         self.store.event(
             "answer",
             self.trace,

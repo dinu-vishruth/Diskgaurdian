@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Activity, Archive, Target, Bell, ClipboardCheck, FolderOpen, History, LayoutDashboard, Moon, PanelLeft, Power, ScanSearch, Settings as Cog, ShieldCheck, Sparkles, Sun, X } from 'lucide-react';
 import { api, bytes, Emblem, Overview, Page } from './shared';
+import type { Focus } from './Folders';
 import { Cleanup } from './Cleanup';
 import { Setup } from './Setup';
 import { Dashboard, Assistant, Chat, Records, Explorer } from './views';
@@ -24,6 +25,8 @@ function App() {
     [quit, stop] = useState(false);
   const [dark, theme] = useState(localStorage.getItem('theme') === 'dark');
   const [compact, rail] = useState(false);
+  const [focus,setFocus]=useState<Focus>();
+  const [category,setCategory]=useState('');
   const [active, track]=useState<string>();
   async function load() {
     set(await api<Overview>('overview'));
@@ -37,6 +40,7 @@ function App() {
   }, [data?.job?.drive, data?.transfer?.id, work, quit]);
   const [showLimits,openLimits]=useState(false);
   function nav(p: Page, section?: 'limits') {
+    setCategory('');
     openLimits(section==='limits');
     error('');
     success('');
@@ -75,7 +79,11 @@ function App() {
     d,
     nav,
     run,
-    change
+    change,
+    focus: focus?.volume===d?.volume ? focus : undefined,
+    setFocus,
+    initialCategory:category,
+    openCategory:(value:string)=>{nav('Storage explorer');setFocus(undefined);setCategory(value)}
   };
   const view = setup || page === 'Settings';
   const caption = setup ? 'Getting started' : page;
@@ -155,7 +163,7 @@ function App() {
           {page === 'Overview' ? 'Storage overview' : page}
         </h1>
         {!view && s && page !== 'History' && page !== 'Approvals' && <>
-          <select aria-label="Current drive" value={d?.drive || ''} onChange={e => change(e.target.value)}>
+          <select aria-label="Current drive" value={d?.drive || ''} onChange={e => {setFocus(undefined);change(e.target.value)}}>
             {data.disks.map(x => <option key={x.volume} value={x.drive}>{x.drive}: {x.limits ? '' : '· Preview'}</option>)}
           </select>
           <button className="primary" disabled={!d?.limits || !!data.job || work > 0} onClick={() => run(() => api('investigate', {
@@ -177,12 +185,12 @@ function App() {
           skip(true);
           nav('Overview');
         }} finish={() => {
-          setChat([]);
+          setFocus(undefined);setChat([]);
           change('');
           skip(true);
           nav('Overview');
           success('Preferences saved.');
-        }} /> : page === 'Overview' ? <Dashboard {...props} /> : page === 'Storage explorer' ? <Explorer key={d?.volume + String(d?.reports[0]?.id)} {...props} /> : page === 'Recovery planner' ? <Planner key={d?.volume} {...props}/> : page === 'Cleanup' ? <Cleanup key={d?.volume} {...props}/> : page === 'AI assistant' ? d?.limits ? <Assistant key={d.volume} {...props} chat={chat} setChat={setChat} /> : <p>Select a monitored drive.</p> : <Records {...props} clearChat={()=>setChat([])} track={track} history={page === 'History'} />}
+        }} /> : page === 'Overview' ? <Dashboard {...props} /> : page === 'Storage explorer' ? <Explorer key={d?.volume + String(d?.reports[0]?.id)} {...props} /> : page === 'Recovery planner' ? <Planner key={d?.volume} {...props}/> : page === 'Cleanup' ? <Cleanup key={d?.volume} {...props}/> : page === 'AI assistant' ? d?.limits ? <Assistant key={d.volume+JSON.stringify(props.focus?.folder)} {...props} chat={chat} setChat={setChat} /> : <p>Select a monitored drive.</p> : <Records {...props} clearChat={()=>{setChat([]);setFocus(undefined)}} track={track} history={page === 'History'} />}
     </article>
   </main>
 </div>;

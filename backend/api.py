@@ -17,6 +17,7 @@ from .config import Key, Settings, Strict
 from .database import decode, uid
 from .dialog import Answer, Ask, EditSearch, SavedSearch, SaveSearch
 from .duplicates import CompareRequest, Comparison, compare_pair
+from .folders import FilePage, FileQuery, FolderRequest, FolderView, browse
 from .forecast import Forecast
 from .insights import Insights, insights
 from .maintenance import CacheDecision, CleanupState, InspectCache, Preview, Receipt, Rule
@@ -67,7 +68,7 @@ def error(status, message):
 
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.7.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.8.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
@@ -157,6 +158,14 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     @app.post("/api/duplicates/compare")
     def compare(body: CompareRequest) -> Comparison:
         return compare_pair(g, body)
+
+    @app.post("/api/folders")
+    def folders(body: FolderRequest) -> FolderView:
+        return browse(g, body)
+
+    @app.post("/api/folders/files")
+    def folder_files(body: FileQuery) -> FilePage:
+        return browse(g, body)
 
     @app.get("/api/files")
     def files(

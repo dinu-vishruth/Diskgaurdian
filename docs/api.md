@@ -14,9 +14,11 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 | GET /api/index | Supply drive and the latest report ID as report. Returns indexed file count, logical bytes, category totals, application evidence, unassigned bytes and candidate groups for the current cycle. |
 | POST /api/refresh | Supply drive, report and indexed identity. Re-enumerates the direct parent and returns refreshed. Requires complete coverage to publish. |
 | POST /api/duplicates/compare | Supply drive, report, exactly two distinct identities and boolean consent set to true. Returns id, outcome, compared bytes per file, size and seconds. Check for identical, different, cancelled or timed_out. Poll overview for job.completed and job.total. |
+| POST /api/folders | Send drive, folder and optional offset. Returns the path, ancestor references, recursive and direct totals, categories and up to 50 immediate children ordered by logical bytes. |
+| POST /api/folders/files | Same reference and offset. Optional direct, q, category and order (largest, oldest or newest). Returns up to 50 classified rows and a more flag. |
 | GET /api/files | Query parameters drive, optional q, category and exact app name. Returns up to 250 indexed files ordered by size with policy explanations. |
 | POST /api/reveal | Drive and indexed identity. Open the validated parent in Explorer. |
-| POST /api/ask | Supply drive and text, optionally previous with the previous answer ID. Alternatively supply drive and search with a saved search ID. Returns criteria, evidence with origin, provider metrics, suggestions, next step and a trace ID. No file operations. |
+| POST /api/ask | Supply drive and text, optionally previous with the previous answer ID. For local folder questions also supply folder on every turn. Alternatively supply drive and search with a saved search ID. Returns criteria, evidence with origin, provider metrics, suggestions, next step and a trace ID. No file operations. |
 | POST /api/chat/clear | Clear all in-memory conversation references in this application process. |
 | GET /api/searches | Supply drive. Lists retained queries for its current monitored volume. |
 | POST /api/searches | Supply drive, turn with a savable answer ID, and title. Saves only server-derived general criteria and label. |
@@ -71,3 +73,13 @@ Drive values are single uppercase letters. Capacity, change and file size fields
 ## Tool contract
 
 The model-facing operation is `inspect` with a validated Selection containing one catalog name and a result count from 1 to 20. A Plan has at most eight selections per response, further limited by the per-investigation budget. Results contain the diagnostic name, status, measured duration, optional error type and bounded label/value pairs. See [catalog and dispatcher](../backend/agent.py). Read-only permissions are implicit in the fixed catalog. The scan diagnostic describes existing coverage. Real scans require a dashboard request or scheduler event. Planning tools calculate evidence and explain permissions without submitting grants. Only the authenticated application can create a pending proposal. A model never receives the session token.
+
+## Folder navigation example
+
+Send the latest report ID from the selected volume in the first `POST /api/folders` request. Substitute a real report ID for this synthetic one.
+
+```json
+{"drive":"C","folder":{"report":"0123456789abcdef0123456789abcdef"}}
+```
+
+For subsequent requests pass a returned `children[i].ref` or `crumbs[i].ref` as `folder`. Offsets start at zero. For `POST /api/ask`, include the same folder and optionally a previous answer ID. A 409 for a changed report requires a new selection. Folder turns cannot be saved or combined with a saved search. See [examples and limitations](folders.md).

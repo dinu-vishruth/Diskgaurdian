@@ -15,6 +15,8 @@ type Evidence = {
 type Usage = {rounds:number;attempts:number;seconds:number;tokens:number;reserved_usd:number;issue:string|null}
 type ProviderTest = {model:string;provider:string;ready:boolean;status:string;seconds:number;tokens:number;reserved_usd:number}
 export type Chat = {
+  scope?:string
+  folder?:string|null
   id:string
   drive:string
   volume:string
@@ -118,7 +120,7 @@ export function Reply({m,fresh,save,go}:{m:Chat;fresh:boolean;save:()=>void;go:(
   </div>
 }
 
-export function Assistant({nav,d,data,run,chat,setChat}:Props&{
+export function Assistant({nav,d,data,run,chat,setChat,focus,setFocus}:Props&{
   chat:Chat[];setChat:Dispatch<SetStateAction<Chat[]>>
 }) {
   const [text,type]=useState('')
@@ -135,16 +137,22 @@ export function Assistant({nav,d,data,run,chat,setChat}:Props&{
   },[newest?.id,d?.volume])
   const settings=data.settings
   useEffect(()=>{
-    if(!d)return
+    if(!d||focus)return
     let active=true
     api<Search[]>('searches?drive='+d.drive).then(items=>{if(active)store(items)}).catch(e=>{if(active)warn(e.message)})
     return ()=>{active=false}
-  },[d?.volume,d?.drive])
+  },[d?.volume,d?.drive,focus])
   if(!d||!settings)return <p>Choose a monitored drive.</p>
   const {drive,volume}=d
-  const shown=chat.filter(m=>m.drive===drive&&m.volume===volume)
-  const last=recentTurn(chat,d)
+  const scope=JSON.stringify(focus?.folder)
+  const shown=chat.filter(m=>m.drive===drive&&m.volume===volume&&m.scope===scope)
+  const last=recentTurn(shown,d)
   const report=d.reports[0]?.id||null
+  if(focus&&focus.folder.report!==report)return <section className="card">
+    <p role="alert">This folder selection expired after the index changed. Select a folder in the latest report to continue.</p>
+    <div className="row wrap"><button onClick={()=>{setFocus?.(undefined);nav('Storage explorer')}}>Browse latest report</button>
+    <button onClick={()=>setFocus?.(undefined)}>Exit folder mode</button></div>
+  </section>
   const current=last&&last.report===report?last:undefined
   function ask(question:string,search?:string) {
     if(thinking||!question.trim())return
@@ -153,9 +161,9 @@ export function Assistant({nav,d,data,run,chat,setChat}:Props&{
     edit(undefined)
     run(async()=>{
       try {
-        const body=search?{drive,search}:{drive,text:question,previous:standalone?undefined:current?.id}
+        const body=search?{drive,search}:{drive,text:question,folder:focus?.folder,previous:standalone?undefined:current?.id}
         const result=await api<Chat>('ask',body)
-        setChat(chat=>[...chat,{...result,question,drive,volume}].slice(-20))
+        setChat(chat=>[...chat,{...result,question,drive,volume,scope}].slice(-20))
         type('')
         reset(false)
       } finally {busy(false)}
@@ -177,13 +185,20 @@ export function Assistant({nav,d,data,run,chat,setChat}:Props&{
       <span className="tile"><Sparkles/></span>
       <div className="grow">
         <h3>Ask DiskGuardian</h3>
-        <small>{settings.provider} · Read-only tools · {drive}: · Chat stays in this tab</small>
+        <small>{focus?'Local folder mode':settings.provider} · Read-only tools · {drive}: · Chat stays in this tab</small>
       </div>
       <button disabled={thinking} onClick={()=>run(async()=>{
         await api('chat/clear',{})
         setChat([]);type('');edit(undefined);reset(false);notice('Cleared chat for all drives in this tab.')
       })}>Clear chat</button>
     </div>
+    {focus?<div className="notice wrap">
+      <div className="grow break"><b><bdi>{focus.path}</bdi></b>
+        <p>Includes subfolders. Uses indexed metadata only. No model requests or saved searches.</p>
+      </div>
+      <button onClick={()=>nav('Storage explorer')}>View folder</button>
+      <button disabled={thinking} onClick={()=>setFocus?.(undefined)}>Exit folder mode</button>
+    </div>:<>
     <ModelCheck key={settings.provider+settings.model} provider={settings.provider} model={settings.model} run={run}/>
     <details className="entry" open={!!saved.length&&!shown.length}>
       <summary>Saved searches · {saved.length}</summary>
@@ -194,12 +209,12 @@ export function Assistant({nav,d,data,run,chat,setChat}:Props&{
         <button onClick={()=>edit({id:x.id,title:x.title})}>Rename</button>
         <button onClick={()=>mutate('delete',x.id)}>Delete</button>
       </div>)}
-    </details>
+    </details></>}
     {issue&&<p role="alert">{issue}</p>}
     {status&&<p role="status">{status}</p>}
     {!shown.length&&<div className="suggestions">
       <h2>What would you like to investigate?</h2>
-      {starters.map(s=><button key={s} disabled={thinking} onClick={()=>ask(s)}>{s}<ArrowUpRight/></button>)}
+      {(focus?['Show the largest folders','Show the largest files','Show the oldest modified files','What grew here?','Which app uses the most storage?','Show development caches','Suggest files to move']:starters).map(s=><button key={s} disabled={thinking} onClick={()=>ask(s)}>{s}<ArrowUpRight/></button>)}
     </div>}
     {shown.map(m=><div className="chat-turn" ref={m.id===last?.id?latest:undefined} key={m.id}><Reply m={m} fresh={m.report===report} save={()=>edit({turn:m.id,title:label(m.criteria.intent)})} go={nav}/></div>)}
     {editing&&<div className="chat-next">

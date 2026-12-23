@@ -104,3 +104,5 @@ For an hour, day, week and rolling 30-day window, the nearest comparable sample 
 Version 0.3 adds [application evidence, index updates and local comparisons](scanner.md). One SQLite transaction commits the folder baselines, report, index changes and continuation. The comparison service shares the job gate and reads both files only through validated Windows handles. It has no execution permissions and is outside the model tool catalog.
 
 Version 0.4 adds [drive-bound conversation context and saved diagnostic searches](assistant.md). The dialog service resolves references and supplies current evidence to the investigation engine. Provider responses can select additional validated tools. The same job gate serializes chat, provider tests and execution. An inference timeout can delay background checks.
+
+Version 0.8 adds a [folder explorer and local folder conversations](folders.md). A report reference resolves through the bounded SQLite file index. Browse and chat share the same path boundary and use existing policy labels. A new scan report expires the reference.

@@ -11,6 +11,7 @@ from .agent import Evidence, Investigation, intent_for
 from .analysis import history, summarize
 from .config import Key, Strict
 from .database import encode, uid
+from .folders import FileQuery, FolderIndex, FolderRef
 from .insights import insights
 
 Reference = Annotated[str, Field(pattern=r"^[a-f0-9]{32}$")]
@@ -24,11 +25,12 @@ class Ask(Strict):
     text: str | None = Field(None, min_length=1, max_length=1500)
     previous: Reference | None = None
     search: Reference | None = None
+    folder: FolderRef | None = None
 
     @model_validator(mode="after")
     def validate_question(self):
         if self.search:
-            if self.text is not None or self.previous:
+            if self.text is not None or self.previous or self.folder:
                 raise ValueError("Run a saved search separately")
         elif not self.text or not self.text.strip():
             raise ValueError("Enter a question")
@@ -105,6 +107,7 @@ class Answer(Strict):
     savable: bool
     step: NextStep
     suggestions: list[str]
+    folder: str | None = None
 
 
 @dataclass(frozen=True)
@@ -117,6 +120,7 @@ class Turn:
     files: tuple[str, ...]
     scoped: bool
     application: str | None
+    folder: FolderRef | None = None
 
 
 FILE_EVIDENCE = {
@@ -286,7 +290,7 @@ class Conversation:
         _, w, _ = self.g.watch(request.drive)
         report = next(iter(self.store.reports(w.volume, 1)), {})
         turn = self.previous(request.turn, w.volume, report.get("id"))
-        if turn.scoped:
+        if turn.scoped or turn.folder:
             raise ValueError("Only general searches can be remembered")
         key = uid()
         title = request.title.strip()
@@ -336,6 +340,8 @@ class Conversation:
             ids, context = (), False
         else:
             prior = self.previous(request.previous, v, key) if request.previous else None
+            if prior and prior.folder != request.folder:
+                raise ValueError("Folder selection changed. Start a new topic.")
             if (
                 prior
                 and prior.application
@@ -351,7 +357,8 @@ class Conversation:
                 criteria, ids, context = interpret(request.text, prior)
         index = None
         if (
-            report
+            not request.folder
+            and report
             and self.store.get("cycle:" + v)
             and criteria.intent
             in {"applications", "duplicate", "cache", "development", "investigate", "prevent", "growth"}
@@ -364,7 +371,41 @@ class Conversation:
                     (x.path, group.size) for group in index.groups for x in group.files
                 ],
             )
-        if criteria.intent == "forecast":
+        if request.folder:
+            with self.store.lock:
+                folder = FolderIndex(self.store, d, request.folder)
+                view, apps = folder.view(report)
+                query = FileQuery(
+                    drive=d.drive,
+                    folder=request.folder,
+                    order="oldest" if criteria.intent == "old" else "largest",
+                )
+                items = folder.files(query, limit=250, video=criteria.video, ids=ids, app=application)
+                if ids:
+                    items.sort(key=lambda x: ids.index(x.identity))
+                report = dict(
+                    id=key,
+                    scope=view.path,
+                    app_filter=bool(application),
+                    growth=dict(
+                        folders={
+                            path: amount
+                            for path, amount in report.get("growth", {}).get("folders", {}).items()
+                            if path == view.path or path.startswith(folder.prefix)
+                        }
+                    ),
+                    count=view.count,
+                    logical=view.size,
+                    complete=report.get("complete", False),
+                    categories=view.categories,
+                    apps=apps,
+                    folders={x.name: x.size for x in view.children},
+                )
+                if ids or application or criteria.video:
+                    report.update(summarize(items))
+                    report["folders"] = {}
+                    report["growth"] = {}
+        elif criteria.intent == "forecast":
             items = []
         elif ids:
             items = [self.store.item(v, k) for k in ids]
@@ -382,7 +423,13 @@ class Conversation:
         else:
             items = self.store.items(v)
         agent = Investigation(
-            self.store, s, w, d, history(self.store, v, w.limits(d.total)[0], disk=d), report, items
+            self.store,
+            s,
+            w,
+            d,
+            {} if request.folder else history(self.store, v, w.limits(d.total)[0], disk=d),
+            report,
+            items,
         )
         result = agent.ask(request.text or "", criteria=criteria, scoped=bool(ids))
         evidence = result["evidence"]
@@ -414,6 +461,7 @@ class Conversation:
             visible,
             scoped,
             application,
+            request.folder,
         )
         if ids:
             result["message"] = (
@@ -432,9 +480,20 @@ class Conversation:
             if criteria.intent == "growth"
             else ["Show the largest files", "What grew this week?"]
         )
+        step = recommendation(criteria, evidence, report)
+        if request.folder:
+            if not visible and not application:
+                suggestions = ["Show the largest files", "Which app uses the most storage?"]
+            if step.page != "Settings":
+                step = NextStep(
+                    page="Storage explorer",
+                    basis=evidence[0].name,
+                    advice="Review the indexed files and policy labels in this folder.",
+                )
         self.store.event(
             "conversation_turn",
             result["id"],
+            folder=bool(request.folder),
             contextual=context,
             scoped=scoped,
             saved_search=bool(request.search),
@@ -445,7 +504,8 @@ class Conversation:
             criteria=criteria,
             report=key,
             contextual=context,
-            savable=not scoped,
-            step=recommendation(criteria, evidence, report),
+            savable=not scoped and not request.folder,
+            folder=report.get("scope"),
+            step=step,
             suggestions=suggestions,
         )

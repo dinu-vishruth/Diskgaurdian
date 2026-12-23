@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Folders, Pager, type Focus, type FolderRef } from './Folders';
 import { Outlook, timing } from './Forecast';
 import { CacheLog, type Receipt } from './Cleanup';
 import { Applications, Duplicates, type Insights } from './Insights';
@@ -7,6 +8,10 @@ import { ArrowUpRight, ChevronRight, Database, File, FolderOpen, LockKeyhole, Sh
 import { api, bytes, when, label, name, Disk, Item, DriveCard, Nav, Overview, Proposal, Report, Run, Totals } from './shared';
 export type Props = {
   data: Overview;
+  focus?: Focus;
+  setFocus?: (focus?: Focus) => void;
+  openCategory?: (category: string) => void;
+  initialCategory?: string;
   d?: Disk;
   nav: Nav;
   run: Run;
@@ -105,6 +110,7 @@ export function Dashboard({
   data,
   d,
   change,
+  openCategory,
   nav
 }: Props) {
   const h = d?.history,
@@ -170,7 +176,7 @@ export function Dashboard({
       </section>
       <section className="card">
         <h3>Usage by category</h3>
-        {r ? <Bars totals={r.categories} choose={() => nav('Storage explorer')} limit={5} /> : <Empty title="Awaiting metadata" detail="Your first investigation will populate this view." />}
+        {r ? <Bars totals={r.categories} choose={openCategory || (() => nav('Storage explorer'))} limit={5} /> : <Empty title="Awaiting metadata" detail="Your first investigation will populate this view." />}
       </section>
     </div>
   </>}
@@ -226,21 +232,36 @@ function Metadata({
 </>;
 }
 export function Explorer({
-  d,
+  d, focus, setFocus, initialCategory,
   data,
   run,
   nav
 }: Props) {
   const [q, search] = useState(''),
-    [cat, filter] = useState(''),
+    [cat, filter] = useState(initialCategory || ''),
     [app, appFilter] = useState(''),
     [index, saveIndex] = useState<Insights>(),
     [issue, showIssue] = useState(''),
     [items, set] = useState<Item[]>([]),
     [selected, view] = useState<Item>();
   const [target, choose] = useState(data.settings?.drives.find(w => w.drive === d?.drive)?.destination || '');
-  const [section, tab] = useState<'folders' | 'apps' | 'categories' | 'duplicates'>('folders');
+  const [section, tab] = useState<'folders' | 'apps' | 'categories' | 'duplicates'>(initialCategory ? 'categories' : 'folders');
   const r = d?.reports[0];
+  const [folder, open] = useState<FolderRef>(()=>focus?.folder.report===r?.id && focus ? focus.folder : {report:r?.id||'',anchor:null,depth:0});
+  const [folderName, setFolderName] = useState('');
+  const [direct, onlyHere] = useState(false);
+  const [order, sort] = useState('largest');
+  const [offset, page] = useState(0);
+  const [more, next] = useState(false);
+  const [loading, wait] = useState(true);
+  const [fileError, fail] = useState('');
+  const browsing = section==='folders' && !!r?.index;
+  function resetFiles() {
+    view(undefined);page(0);set([]);next(false);
+  }
+  function clearFilters() {
+    resetFiles();search('');filter('');appFilter('');onlyHere(false);
+  }
   useEffect(()=>{
     if(!d || !r?.index) return;
     let active=true;
@@ -251,19 +272,26 @@ export function Explorer({
   useEffect(() => {
     if (!d || !r) return;
     let active = true;
-    const id = setTimeout(() => api('files?' + new URLSearchParams({
-      drive: d.drive,
-      q,
-      app,
-      category: cat
-    })).then(v => {
-      if (active) set(v);
-    }).catch(() => {if(active)set([])}), 180);
+    wait(true);fail('');
+    const drive=d.drive;
+    const id=setTimeout(async()=>{
+      try {
+        const result=browsing
+          ? await api<{files:Item[];more:boolean}>('folders/files',{drive,folder,q,category:cat,direct,order,offset})
+          : {files:await api<Item[]>('files?'+new URLSearchParams({drive,q,app,category:cat})),more:false};
+        if(active){
+          set(result.files);next(result.more);
+          view(old=>result.files.find(x=>x.identity===old?.identity));
+        }
+      } catch(e:any) {
+        if(active){fail(e.message);set([]);next(false);view(undefined)}
+      } finally {if(active)wait(false)}
+    },180);
     return () => {
       active = false;
       clearTimeout(id);
     };
-  }, [d?.drive, q, cat, app, r?.id, data.pending]);
+  }, [d?.drive, q, cat, app, r?.id, data.pending, browsing, folder, direct, order, offset, data.settings?.protected?.join('|')]);
   if (!d || !r) return <section className="card">
   <Empty title="No scan results" detail="Select a monitored drive and run an investigation." />
 </section>;
@@ -281,11 +309,15 @@ export function Explorer({
   {index && <p className="index-caption">{index.indexed.toLocaleString()} files indexed · {bytes(index.logical)} logical across this scan cycle · Metadata only</p>}
   <section className="card">
     <div className="row wrap">
-      {(['folders', 'categories', 'apps', 'duplicates'] as const).map(k => <button key={k} className={k === section ? 'active' : ''} aria-pressed={k===section} onClick={() => tab(k)}>
+      {(['folders', 'categories', 'apps', 'duplicates'] as const).map(k => <button key={k} className={k === section ? 'active' : ''} aria-pressed={k===section} onClick={() => {if(k!==section){clearFilters();tab(k)}}}>
         {label(k)}
       </button>)}
     </div>
-    {section==='apps' || section==='duplicates' ? issue ? <p role="alert">{issue}</p> :
+    {browsing ? <Folders key={JSON.stringify(folder)} drive={d.drive} folder={folder}
+      loaded={setFolderName} open={ref=>{clearFilters();setFolderName('');open(ref);setFocus?.(undefined)}}
+      here={()=>{clearFilters();onlyHere(true);document.getElementById('indexed-files')?.scrollIntoView({block:'start'})}}
+      ask={path=>{setFocus?.({volume:d.volume,folder,path});nav('AI assistant')}}/> :
+    section==='apps' || section==='duplicates' ? issue ? <p role="alert">{issue}</p> :
       !index ? <p>{r.index?'Reading local index…':'Run a fresh investigation to enable this view.'}</p> :
       section==='apps' ? <Applications index={index} choose={app=>{
         appFilter(app); search('');filter('');view(undefined);
@@ -312,17 +344,26 @@ export function Explorer({
   </section>
   <section className="card">
     <div className="row wrap">
-      <h3 id="indexed-files" className="grow">Largest files</h3>
+      <h3 id="indexed-files" className="grow">{browsing?'Indexed files':'Largest files'}</h3>
+      {browsing&&<>
+        <select aria-label="Folder coverage" value={direct?'direct':'all'} onChange={e=>{resetFiles();onlyHere(e.target.value==='direct')}}>
+          <option value="all">Include subfolders</option><option value="direct">Files here only</option>
+        </select>
+        <select aria-label="Sort indexed files" value={order} onChange={e=>{resetFiles();sort(e.target.value)}}>
+          <option value="largest">Largest first</option><option value="oldest">Oldest modified</option><option value="newest">Newest modified</option>
+        </select>
+      </>}
       {app && <button className="active" onClick={()=>{appFilter('');view(undefined)}} aria-label={'Clear application filter '+app}>{app}<X/></button>}
-      <input className="search" type="search" aria-label="Search files" placeholder="Search paths…" value={q} onChange={e => search(e.target.value)} />
-      <select aria-label="Category" value={cat} onChange={e => filter(e.target.value)}>
+      <input className="search" type="search" aria-label="Search files" placeholder="Search paths…" value={q} maxLength={512} onChange={e => {resetFiles();search(e.target.value)}} />
+      <select aria-label="Category" value={cat} onChange={e => {resetFiles();filter(e.target.value)}}>
         <option value="">All categories</option>
         {Object.keys(index?.categories || r.categories).map(x => <option key={x}>
           {x}
         </option>)}
       </select>
     </div>
-    <small>Up to 250 indexed results · Select a file to review its metadata</small>
+    {browsing&&folderName&&<p className="break"><bdi>{folderName}</bdi></p>}
+    <small>{browsing?'Selected folder · 50 results per page':'Up to 250 indexed results'} · Select a file to review its metadata</small>
     {selected && <div className="notice detail">
       <div className="grow">
         <Metadata item={selected} />
@@ -365,7 +406,8 @@ export function Explorer({
       </b>
       <ChevronRight />
     </button>)}
-    {!items.length && <p>No matching indexed files. Refine the filters or investigate again.</p>}
+    {loading?<p role="status">Reading metadata…</p>:fileError?<p role="alert">{fileError}</p>:!items.length && <p>No matching indexed files. Refine the filters or investigate again.</p>}
+    {browsing&&!loading&&<Pager offset={offset} more={more} noun="files" go={n=>{resetFiles();page(n);document.getElementById('indexed-files')?.scrollIntoView({block:'start'})}}/>}
   </section>
 </>;
 }

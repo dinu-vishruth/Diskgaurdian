@@ -306,3 +306,39 @@ assert.match(html(<RecoveryOutcome receipt={partialReceipt}/>),/No source space 
 assert.match(html(<RecoveryOutcome receipt={{...partialReceipt,action:'discard_partial',verified_removed:7e9,free_delta:0}}/>),/Removed 7 GB of temporary data/)
 assert.doesNotMatch(html(<RecoveryOutcome receipt={{...partialReceipt,status:'interrupted'}}/>),/Verified|free-space change/)
 console.log('Partial recovery permission boundaries, stale previews and destination receipts passed')
+
+import {FolderMap, layout, Pager, type FolderView} from '../src/Folders'
+const folderRef={report:'test',depth:1,anchor:'1:2'}
+const folderView:FolderView={
+  path:'<script>',count:23,direct_count:1,direct_size:1,folder_count:12,size:79,
+  crumbs:[],categories:{},children:Array.from({length:12},(_,i)=>({
+    name:i===0?'<script>unsafe</script>':'Folder '+i,size:12-i,ref:folderRef,count:1
+  }))
+}
+const folderHtml=html(<FolderMap view={folderView} open={blank} here={blank}/>)
+assert.match(folderHtml,/aria-label="Folder · &lt;script&gt;/)
+assert.match(folderHtml,/aria-label="Files here/)
+assert.match(folderHtml,/Other folders · /)
+assert.doesNotMatch(folderHtml,/<script>/)
+assert.equal((folderHtml.match(/<button/g)||[]).length,9)
+assert.match(html(<Pager offset={0} more={true} go={blank} noun="files"/>),/disabled="">Previous files/)
+for(const sizes of [[0],[0,2],[8,5,0,4,3,1],[900,1,1,1,1,1],Array(10).fill(1)]){
+  const boxes=layout(sizes.map((size,i)=>({name:String(i),size})))
+  assert.equal(boxes.length,sizes.filter(x=>x>0).length)
+  for(const a of boxes){
+    assert.ok(a.x>=0&&a.y>=0&&a.x+a.w<=100.00001&&a.y+a.h<=50.00001)
+    assert.ok(Math.abs(a.w*a.h/5000-a.size/sizes.reduce((sum,n)=>sum+n,0))<0.00001)
+    for(const b of boxes)if(a!==b)assert.ok(a.x+a.w<=b.x+1e-6||b.x+b.w<=a.x+1e-6||a.y+a.h<=b.y+1e-6||b.y+b.h<=a.y+1e-6)
+  }
+}
+const renderFolderChat=(report:string)=>html(<Assistant {...props} d={{...d,reports:[{id:'test'}] as any}}
+  focus={{volume:d.volume,folder:{...folderRef,report},path:folderView.path}}
+  chat={[entry]} setChat={blank}/>)
+const localChat=renderFolderChat('test')
+assert.match(localChat,/Local folder mode/)
+assert.match(localChat,/&lt;script&gt;/)
+assert.match(localChat,/Exit folder mode/)
+assert.doesNotMatch(localChat,/Saved searches|Test saved model|Save search|<script>/)
+assert.match(renderFolderChat('expired'),/selection expired/)
+assert.doesNotMatch(renderFolderChat('expired'),/aria-label="Question"/)
+console.log('Folder area, escaped labels, paging, local chat and stale selections passed')

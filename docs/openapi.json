@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DiskGuardian AI",
-    "version": "0.7.0"
+    "version": "0.8.0"
   },
   "paths": {
     "/api/overview": {
@@ -256,6 +256,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/folders": {
+      "post": {
+        "summary": "Folders",
+        "operationId": "folders_api_folders_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FolderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/folders/files": {
+      "post": {
+        "summary": "Folder Files",
+        "operationId": "folder_files_api_folders_files_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilePage"
                 }
               }
             }
@@ -1289,6 +1365,17 @@
             },
             "type": "array",
             "title": "Suggestions"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Folder"
           }
         },
         "additionalProperties": false,
@@ -1393,6 +1480,16 @@
               }
             ],
             "title": "Search"
+          },
+          "folder": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FolderRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -1479,6 +1576,56 @@
           "policy"
         ],
         "title": "Candidate"
+      },
+      "Child": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/FolderRef"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "growth": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Growth"
+          },
+          "since": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "ref",
+          "size",
+          "count"
+        ],
+        "title": "Child"
       },
       "Choice": {
         "properties": {
@@ -1719,6 +1866,24 @@
         ],
         "title": "Criteria"
       },
+      "Crumb": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "ref": {
+            "$ref": "#/components/schemas/FolderRef"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "ref"
+        ],
+        "title": "Crumb"
+      },
       "Decision": {
         "properties": {
           "id": {
@@ -1887,6 +2052,81 @@
         ],
         "title": "Evidence"
       },
+      "FilePage": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileRow"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "files",
+          "more"
+        ],
+        "title": "FilePage"
+      },
+      "FileQuery": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/FolderRef"
+          },
+          "offset": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          },
+          "direct": {
+            "type": "boolean",
+            "title": "Direct",
+            "default": false
+          },
+          "order": {
+            "type": "string",
+            "enum": [
+              "largest",
+              "oldest",
+              "newest"
+            ],
+            "title": "Order",
+            "default": "largest"
+          },
+          "q": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Q",
+            "default": ""
+          },
+          "category": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Category",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "folder"
+        ],
+        "title": "FileQuery"
+      },
       "FileRequest": {
         "properties": {
           "drive": {
@@ -1908,6 +2148,206 @@
           "identity"
         ],
         "title": "FileRequest"
+      },
+      "FileRow": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "mtime_ns": {
+            "type": "string",
+            "title": "Mtime Ns"
+          },
+          "created_ns": {
+            "type": "string",
+            "title": "Created Ns"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^\\d+:\\d+$",
+            "title": "Identity"
+          },
+          "links": {
+            "type": "integer",
+            "title": "Links"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "app": {
+            "type": "string",
+            "title": "App"
+          },
+          "owner": {
+            "type": "string",
+            "title": "Owner"
+          },
+          "attrs": {
+            "type": "integer",
+            "title": "Attrs"
+          },
+          "policy": {
+            "prefixItems": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "size",
+          "mtime_ns",
+          "created_ns",
+          "identity",
+          "links",
+          "category",
+          "app",
+          "owner",
+          "attrs",
+          "policy"
+        ],
+        "title": "FileRow"
+      },
+      "FolderRef": {
+        "properties": {
+          "report": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Report"
+          },
+          "anchor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^\\d+:\\d+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anchor"
+          },
+          "depth": {
+            "type": "integer",
+            "maximum": 64.0,
+            "minimum": 0.0,
+            "title": "Depth",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report"
+        ],
+        "title": "FolderRef"
+      },
+      "FolderRequest": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "folder": {
+            "$ref": "#/components/schemas/FolderRef"
+          },
+          "offset": {
+            "type": "integer",
+            "maximum": 50000.0,
+            "minimum": 0.0,
+            "title": "Offset",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "folder"
+        ],
+        "title": "FolderRequest"
+      },
+      "FolderView": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "crumbs": {
+            "items": {
+              "$ref": "#/components/schemas/Crumb"
+            },
+            "type": "array",
+            "title": "Crumbs"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "direct_size": {
+            "type": "integer",
+            "title": "Direct Size"
+          },
+          "direct_count": {
+            "type": "integer",
+            "title": "Direct Count"
+          },
+          "folder_count": {
+            "type": "integer",
+            "title": "Folder Count"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/Child"
+            },
+            "type": "array",
+            "title": "Children"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "crumbs",
+          "size",
+          "count",
+          "direct_size",
+          "direct_count",
+          "folder_count",
+          "children",
+          "categories"
+        ],
+        "title": "FolderView"
       },
       "Forecast": {
         "properties": {
