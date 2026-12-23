@@ -1,0 +1,52 @@
+# Local API
+
+The packaged UI and API share a random `http://127.0.0.1` port. The launcher provides a fresh session key through the URL fragment. The frontend removes the fragment, uses tab session storage and supplies `X-Guardian` on each API request. No cookies or unauthenticated management routes are available. Do not embed the key in URLs or files. Use the same origin. The [OpenAPI snapshot](openapi.json) lists request models and field bounds. Live schema access is authenticated.
+
+POST bodies are JSON objects up to 65,536 bytes. Send an empty object for commands without arguments. Standard errors include 400 for framing, 403 for missing authorization or invalid browser origin, 409 for busy, stale or unavailable operations and 422 for schema failures. Inspect the returned operation status even on HTTP 200. A failed transfer is recorded as a decision result.
+
+| Method and path | Request and response |
+|---|---|
+| GET /api/overview | Current disks, matching volume IDs, byte capacities, user limits, state, aggregate history, six recent reports per connected monitored volume, job, preferences, defaults, pending count and credential presence |
+| POST /api/settings | Complete Settings document. Supply one or more entries with drive letter, volume, unit, trigger and target. Destination requires its current volume ID. Changes are validated before saving. |
+| POST /api/investigate | Selected drive. Returns 202 when the worker starts. Poll overview for job progress and reports. |
+| POST /api/cancel | Signal cancellation of the current metadata scan, folder refresh or duplicate comparison |
+| GET /api/index | Supply drive and the latest report ID as report. Returns indexed file count, logical bytes, category totals, application evidence, unassigned bytes and candidate groups for the current cycle. |
+| POST /api/refresh | Supply drive, report and indexed identity. Re-enumerates the direct parent and returns refreshed. Requires complete coverage to publish. |
+| POST /api/duplicates/compare | Supply drive, report, exactly two distinct identities and boolean consent set to true. Returns id, outcome, compared bytes per file, size and seconds. Check for identical, different, cancelled or timed_out. Poll overview for job.completed and job.total. |
+| GET /api/files | Query parameters drive, optional q, category and exact app name. Returns up to 250 indexed files ordered by size with policy explanations. |
+| POST /api/reveal | Drive and indexed identity. Open the validated parent in Explorer. |
+| POST /api/ask | Supply drive and text, optionally previous with the previous answer ID. Alternatively supply drive and search with a saved search ID. Returns criteria, evidence with origin, provider metrics, suggestions, next step and a trace ID. No file operations. |
+| POST /api/chat/clear | Clear all in-memory conversation references in this application process. |
+| GET /api/searches | Supply drive. Lists retained queries for its current monitored volume. |
+| POST /api/searches | Supply drive, turn with a savable answer ID, and title. Saves only server-derived general criteria and label. |
+| POST /api/searches/edit | Supply drive, id and action. Rename requires title. The delete action removes the search. |
+| POST /api/provider/test | Supply the saved provider and model plus boolean confirmed set to true. Uses a synthetic request. Check ready, status, seconds, tokens and reserved_usd. |
+| GET /api/proposals | Latest 500 proposal snapshots and statuses |
+| POST /api/plans | Source drive, target letter and target_volume from overview. Returns a bounded preview with exclusions, target gap, destination allowance, choices, suggested set and shortfall. No grants. |
+| POST /api/plans/queue | Preview id and distinct identities from that snapshot. Creates only pending moves. Returns all operation IDs and estimated_bytes or rolls the whole request back. |
+| GET /api/transfers/current | Null when idle. Otherwise returns id, phase, completed and total bytes for the current phase, and cancelling. |
+| POST /api/transfers/cancel | Exact active id. Requests cooperative cancellation until the finalization boundary. Check the stored outcome. A 409 means no matching cancellable transfer. |
+| POST /api/transfers/inspect | Exact retained id and optional boolean verify. Defaults to metadata only. True explicitly requests a local read of the recorded destination for integrity comparison. No raw digest is returned. |
+| POST /api/propose | Drive, indexed identity, target drive and required boolean remove. Returns a pending operation ID. The server constructs the path. |
+| POST /api/decide | Exact ID and action. Choices are approved, rejected, skipped, protect_file, protect_folder or restore. Restore creates a new pending operation. |
+| GET /api/history | Up to 300 recent structured events with trace IDs |
+| GET /api/models | Discover installed local Ollama models without generating a response |
+| POST /api/credential | Write-only key. An empty string removes it. |
+| GET or POST /api/notes | List local notes, save body with optional id, or delete a given id with an empty body |
+| POST /api/forget | Clear history, notes, index, baselines, proposal records and continuation cursors |
+| GET /api/schema | FastAPI OpenAPI specification |
+| POST /api/quit | Ask the server to stop when idle |
+
+Preview IDs are single use. They expire after ten minutes and can be evicted sooner. Request a new preview after any queue error. The server accepts no client-supplied paths, byte amounts or permissions in a preview or queue request. Each reviewed move still needs its own authenticated decision. The UI sends a sequence of decisions for a confirmed batch and stops if an item does not verify. See [recovery semantics](recovery.md).
+
+## Read-only example
+
+```json
+{"drive":"C","text":"Which folders grew recently?"}
+```
+
+Drive values are single uppercase letters. Capacity, change and file size fields use bytes. Positive usage changes mean less space free. Timestamps use Unix seconds except the string-encoded nanosecond metadata fields. Treat directory totals, inferred applications and duplicate candidates as estimates. No schema default supplies a free-space trigger.
+
+## Tool contract
+
+The model-facing operation is `inspect` with a validated Selection containing one catalog name and a result count from 1 to 20. A Plan has at most eight selections per response, further limited by the per-investigation budget. Results contain the diagnostic name, status, measured duration, optional error type and bounded label/value pairs. See [catalog and dispatcher](../backend/agent.py). Read-only permissions are implicit in the fixed catalog. The scan diagnostic describes existing coverage. Real scans require a dashboard request or scheduler event. Planning tools calculate evidence and explain permissions without submitting grants. Only the authenticated application can create a pending proposal. A model never receives the session token.

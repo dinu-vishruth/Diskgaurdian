@@ -1,0 +1,70 @@
+# Validation and packaging
+
+## Reproduction on Windows
+
+Use a non-administrator test account and synthetic fixture trees. Run from the project root after the [source setup](../README.md).
+
+```powershell
+uv run python -m pytest
+uv run python -m scripts.evaluate
+Set-Location frontend
+npm.cmd run build
+npm.cmd test
+Set-Location ..
+uv run python -m scripts.smoke
+uv run python -m scripts.release
+```
+
+The release command refreshes OpenAPI, creates both archives and checks their integrity. It stages and extracts the portable app in fresh temporary directories. The app smoke test uses an unconfigured profile. A separate synthetic transfer test runs with the staged and extracted Python runtimes.
+
+The package builder expects the standard Windows x64 CPython layout with pythonw.exe, Lib and DLLs. Use a clean local installation and environment. It stages interpreter binaries, selected standard libraries, allowlisted installed distributions with their metadata, third-party license notices, the application, built UI and documentation. It runs the smoke test against the staged runtime before creating the ZIP. No signing, publishing, registry changes or automatic installation occur. Check distribution licenses and sign the release before distribution.
+
+The supplied build was made offline using locally available installed dependencies. The ZIP includes versions.txt. The Windows npm lock was reconstructed from those installed modules. Registry integrity hashes and a network-resolved uv lock are unavailable for this build. Refresh locks and verify the upstream package provenance in a connected clean build before deploying externally.
+
+## Acceptance matrix
+
+| Stage | Implemented design and gate | Test evidence | Limits |
+|---|---|---|---|
+| 1 | Settings and capacity sampler. Independent per-volume limits, inclusive trigger, persisted latch and no default thresholds | test_monitor, test_api | Drive-letter volumes only |
+| 2 | Read-only, cancellable bounded metadata traversal. Report incomplete coverage and suppress hard-link double counting | test_scanner, test_safety | No block allocation or USN journal |
+| 3 | SQLite measurements, comparable folder totals, trend windows, retention and restart recovery | test_history, test_safety | Sampling can miss changes between passes |
+| 4 | Optional provider adapter, typed diagnostic selection, token and rate controls | test_agent, test_safety | Synthetic HTTP and adapter fixtures. Live model compatibility remains unverified. |
+| 5 | Local evidence templates, bounded iteration and deterministic review candidates | test_agent, scripts.evaluate | English intent and bounded references |
+| 6 | Immutable proposals, explicit decisions, suppression and protected paths | test_executor, test_safety | Shared grant lifetime of 24 hours |
+| 7 | Exclusive NTFS transfers and opt-in regenerable index maintenance | test_api, test_executor, test_safety | Only local NTFS for transfers. No third-party cache removal. |
+| 8 | Strict TypeScript build and rendered setup, overview, explorer, planner, assistant, approval and history views | frontend/tests/render.tsx, test_api | Browser interaction and visual layout still need review |
+| 9 | Background thread, battery and notification checks, per-profile process lock, optional user startup and tray | test_api, scripts.smoke | Windows logon, sleep and shell notification delivery require a desktop test |
+| 10 | Loopback protection, security review, performance sample, staged portable bundle | test_api, test_safety, scripts.evaluate, scripts.package | Unsigned build. No external security audit or independent OS matrix. |
+| 11 | Target matching against exhaustive search, capacity reservations, selection rollback, final approval, cancellation, four process exit boundaries and opt-in integrity checks | test_planner, test_recovery, frontend/tests/render.tsx, scripts.transfer_smoke | Best fit limited to displayed candidates. Process exit tests do not simulate physical media failure. |
+| 12 · v0.3 | Path attribution, per-cycle index updates, restart, folder refresh, duplicate comparisons and cancellation | test_intelligence, frontend/tests/render.tsx, scripts.transfer_smoke | App names remain inferred. Comparisons cover supported local NTFS pairs. |
+| 13 · v0.4 | Drive-bound follow-ups, editable saved searches, provider plan validation and local fallback | test_dialog, frontend/tests/render.tsx, scripts.transfer_smoke | Synthetic responses. Live accounts and interactive browser behavior require validation. |
+
+## Observed results
+
+139 backend tests passed with Python 3.14.3 on the Windows development host. The test client emitted a Starlette HTTPX deprecation warning. The React static render suite and production TypeScript build passed. The package smoke test used an isolated profile, loopback HTTP and no tray. It checked the bundled assets, missing-session rejection, unconfigured mode, duplicate-launch exclusion and clean shutdown.
+
+One offline run on 1,003 small synthetic files measured 0.3176 seconds of traversal, 556,655 peak traced Python bytes during traversal, a 2,494,464-byte process RSS increase across the evaluation and 39.204 ms mean offline investigation time. The expected tool appeared for 9 of 9 fixed prompts. All 5 restricted tool names were blocked. Before-and-after fixture contents showed zero unauthorized changes. The top 250 entries included 247 expected review candidates and three exclusions. No personal cleanup proposals were produced. A separately approved 1,099-byte move had zero logical-size error. Cloud spend was zero. These are small fixture measurements. They do not predict whole-drive performance, LLM accuracy or physical space recovery.
+
+## Assistant workflow checks
+
+The 27 new cases cover follow-up scope, rank selection, app drill-down, previous outcomes, invalidation on drive, report or settings changes, saved search replay after reopening SQLite, deletion and expiry. A synthetic HTTP service on a loopback port exercised local discovery and inference framing. Mock transports covered tool calls over multiple rounds, structured output fallback, malformed plans, invalid credentials, rate limiting, timeouts and cloud data minimization. An explicit model test did not execute the selected tool. The packaged smoke test checks an offline file list, a scoped follow-up and replay of a saved search with synthetic files. The local Ollama discovery check found no reachable server. No Groq requests were sent to the live service. Interactive browser testing was unavailable.
+
+## Scanner workflow checks
+
+The 38 new cases include legacy database migration, attribution examples, a restart between index passes, duplicates split across passes, changes to a directory during continuation, a failed folder refresh, late cancellation with transaction rollback, and an actual cancellation request while two Windows files were open. Equal-size files with identical modification dates and different bytes were distinguished. A difference in the final block was detected. Protected paths, locks, alternate streams, replaced volumes, invalid consent and stale reports did not produce a successful comparison. Dashboard tests cover escaped path text, restrictions on candidate selection and distinct outcomes. The in-app browser was unavailable for interactive checks.
+
+## Recovery workflow checks
+
+The optimizer matched exhaustive search on 200 seeded small problems. Stale approvals, changed files, repeated selection IDs, destination changes, insufficient cumulative space and conflicts were rejected. A failed batch left no partial proposals or phantom log entries. Cancellation was exercised during copying, both integrity phases and a concurrent HTTP request. Late cancellation was denied. Child processes exited during a partial copy, after copy verification, after destination commit and after the original handle closed. The next process recognized interruption in all four cases. Inspection left available files intact. A same-length content change with the original modification time restored failed both re-verification and a return transfer.
+
+The automated transfer test uses two isolated roots on one NTFS volume. To repeat on distinct disposable volumes, use two existing, private, writable local NTFS test directories. The following example uses PowerShell from the extracted package.
+
+```powershell
+.\runtime\python.exe -I -B scripts\transfer_smoke.py --source-parent C:\TransferLab --destination-parent D:\TransferLab
+```
+
+The test rejects same-volume parent arguments. It creates temporary directories, uses synthetic capacities and an isolated database, generates a 1 MiB file, runs a reviewed move, verifies its contents and approves a separate return. It also compares a synthetic twin and refreshes the containing folder. Only generated fixture files are used.
+
+## Remaining release checks
+
+Use clean Windows 10 and 11 VMs, disposable local NTFS volumes and synthetic fixtures. Check scaling, keyboard navigation and high contrast in the browser, tab reopen, tray clicks, quiet hours, logon startup and resume. Exercise distinct-volume moves, safe unplug simulations and abrupt termination at the copy, rename and journal boundaries. Confirm no silent replay and inspect both locations. Run the model smoke checks against a local server and an explicitly consented test cloud account with billing caps. Verify long-duration index size and cleanup effectiveness before expanding policy scope.

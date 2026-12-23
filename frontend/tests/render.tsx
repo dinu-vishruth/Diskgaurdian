@@ -1,0 +1,208 @@
+import assert from 'node:assert/strict';
+import { renderToStaticMarkup as html } from 'react-dom/server';
+import { Setup } from '../src/Setup';
+import { Explorer, Assistant, Dashboard, Records } from '../src/views';
+import { DriveCard, bytes } from '../src/shared';
+const d = {
+  drive: 'C',
+  fs: 'NTFS',
+  volume: 'abc',
+  total: 100e9,
+  free: 50e9,
+  state: 'HEALTHY',
+  limits: [11, 12],
+  reports: [],
+  history: null
+};
+const data: any = {
+  disks: [d],
+  defaults: {
+    drives: []
+  },
+  settings: null,
+  usage: []
+};
+const blank = () => {};
+const view = html(<Setup data={data} run={blank} preview={blank} finish={blank} />);
+assert.match(view, /Welcome to DiskGuardian AI/);
+assert.match(view, /50 GB/);
+assert.match(view, /aria-pressed="false"/);
+assert.match(view, /<button class="primary" disabled=""/);
+assert.equal(bytes(-2000), '-2 KB');
+const props: any = {
+  d,
+  data,
+  nav: blank,
+  run: blank,
+  change: blank
+};
+assert.match(html(<Dashboard {...props} />), /Read-only preview/);
+data.settings = {
+  drives: [{
+    drive: 'C'
+  }]
+};
+const now = Date.now() / 1000;
+Object.assign(d, {
+  history: {
+    days: null,
+    daily: null,
+    points: [{
+      at: now - 60,
+      free: 10
+    }, {
+      at: now,
+      free: 12
+    }]
+  },
+  reports: [{
+    id: 'test',
+    at: now,
+    reason: 'manual',
+    complete: false,
+    files: 1,
+    folders: {
+      '<script>bad</script>': 10
+    },
+    reviewable: 10,
+    categories: {
+      Media: 10
+    },
+    skipped: {},
+    errors: [],
+    recurring: [],
+    growth: {},
+    duplicates: []
+  }]
+});
+assert.match(html(<Dashboard {...props} />), /Free storage in bytes/);
+const explorer = html(<Explorer {...props} />);
+assert.match(explorer, /Partial scan/);
+assert.match(explorer, /&lt;script&gt;/);
+assert.doesNotMatch(explorer, /<script>/);
+assert.match(html(<Assistant {...props} chat={[]} setChat={blank} />), /Read-only tools/);
+assert.match(html(<Records {...props} track={blank} history={false} />), /Nothing waiting/);
+assert.match(html(<Records {...props} track={blank} history />), /Audit trail/);
+console.log('Setup and five dashboard views rendered successfully');
+
+import { impact, SelectionView, Planner, Findings, FinalReview, type Plan } from '../src/Recovery'
+const destination={...d,drive:'D',volume:'target'}
+const plan:Plan={
+  id:'example',drive:'C',target:'D',source_volume:'abc',target_volume:'target',
+  source_free:10e9,target_free:40e9,goal:20e9,gap:10e9,
+  trigger:20e9,reserved:5e9,budget:15e9-1,suggested_bytes:10e9,
+  shortfall:0,considered:3,limited:false,excluded:{Protected:1},expires_at:now+600,investigation:'test',
+  choices:[10e9,6e9].map((size,i)=>({
+    identity:'test-'+i, path:'C:\\Videos\\<script>bad</script>'+i+'.mp4',
+    destination:'D:\\DiskGuardian Transfers\\movie-'+i+'.mp4',size,modified:'0',
+    category:'Media',suggested:i===0,classification:'B'
+  }))
+}
+const one=['test-0']
+assert.deepEqual(impact(plan,one),{amount:10e9,after:20e9,remaining:0,destination:25e9,allowed:true})
+assert.equal(impact(plan,[]).allowed,false)
+assert.equal(impact(plan,['test-1']).remaining,4e9)
+assert.equal(impact(plan,['test-0','test-1']).allowed,false)
+assert.equal(impact(plan,['unknown']).allowed,false)
+assert.equal(impact(plan,['test-0','test-0']).allowed,false)
+assert.match(html(<Planner {...props}/>),/Connect a second local NTFS drive/)
+const fresh=html(<Planner {...props} d={{...d,free:10e9,limits:[15e9,20e9]}} data={{...data,disks:[d,destination]}}/>)
+assert.match(fresh,/Find 10 GB/)
+const selected=html(<SelectionView plan={plan} selected={one} select={blank} queue={blank} busy={false}/>)
+assert.match(selected,/Projected to meet target/)
+assert.match(selected,/Send to Approvals/)
+assert.match(selected,/&lt;script&gt;/)
+assert.doesNotMatch(selected,/<script>/)
+const over=html(<SelectionView plan={plan} selected={['test-0','test-1']} select={blank} queue={blank} busy={false}/>)
+assert.match(over,/exceeds available headroom/)
+assert.match(over,/<button disabled="" class="primary">Send to Approvals/)
+const item={...plan.choices[0],mtime_ns:'0',links:1,app:'',created_ns:'0',owner:'',policy:['B','review']}
+const proposal={id:'id',action:'move',at:now,drive:'C',destination:item.destination,restore:false,item,impact:item.size,reason:'test',status:'pending'}
+const review=html(<FinalReview items={[proposal]} dismiss={blank} approve={blank}/>)
+assert.match(review,/authorize removal/)
+assert.match(review,/<button class="primary" disabled="">Approve and run/)
+assert.doesNotMatch(review,/<script>/)
+const copy=html(<FinalReview items={[{...proposal,action:'copy',impact:0}]} dismiss={blank} approve={blank}/>)
+assert.match(copy,/Keep original/)
+assert.doesNotMatch(copy,/authorize removal/)
+const observed=html(<Findings result={{id:'id',phase:'copy_verified',source:{path:item.path,state:'matched',size:1},destination:{path:item.destination,state:'missing',size:null},partial:null,verification:'unavailable',guidance:'Keep the original'}}/>)
+assert.match(observed,/Metadata matches/)
+assert.match(observed,/Content verification · Unavailable/)
+assert.doesNotMatch(observed,/<script>/)
+console.log('Recovery planner, capacity projections, confirmation and inspection checks passed')
+
+import { Applications, Duplicates, PairReview, Outcome, canSelect, type Insights } from '../src/Insights'
+
+const files=['B','B','C','D'].map((policy,i)=>({
+  identity:'1:'+i,path:'C:\\Videos\\<script>test</script>'+i+'.mp4',modified:'0',policy
+}))
+const group={size:123,extension:'.mp4',count:4,files}
+const scan:Insights={
+  indexed:5,logical:594,report:'id',categories:{Media:492,'Browser cache':102},
+  apps:[{name:'<script>App</script>',count:1,size:102,basis:'Known product layout',
+    sample_folder:'C:\\Cache',categories:{'Browser cache':102}}],
+  app_count:1,unattributed:492,groups:[group],more_groups:false
+}
+const apps=html(<Applications index={scan} choose={blank}/>)
+assert.match(apps,/Known product layout/)
+assert.match(apps,/Browser cache/)
+assert.match(apps,/492 B unassigned/)
+assert.match(apps,/Show indexed files/)
+assert.doesNotMatch(apps,/<script>/)
+assert.match(html(<Applications index={{...scan,apps:[]}} choose={blank}/>),/No known application paths/)
+const groups=html(<Duplicates d={d} index={scan} run={blank} busy={false}/>)
+assert.match(groups,/Matching size and extension are clues only/)
+assert.doesNotMatch(groups,/<script>/)
+const reviewPair=html(<PairReview group={group} report="id" d={d} busy={false} run={blank}/>)
+assert.equal(reviewPair.match(/type="checkbox"/g)?.length,4)
+assert.equal(reviewPair.match(/disabled=""/g)?.length,2)
+assert.doesNotMatch(reviewPair,/checked=""|Compare contents|<script>/)
+assert.equal(canSelect(files[0],false,[]),false)
+assert.equal(canSelect(files[2],true,[]),false)
+assert.equal(canSelect(files[3],true,[]),false)
+assert.equal(canSelect(files[1],true,['1:0']),true)
+assert.equal(canSelect(files[0],true,['1:0','1:1']),true)
+assert.equal(canSelect(files[0],true,['1:8','1:9']),false)
+for(const outcome of ['identical','different','cancelled','timed_out'] as const){
+  const result=html(<Outcome result={{outcome,compared:123,seconds:0.2}}/>)
+  assert.match(result,/DiskGuardian made no changes/)
+  if(outcome==='identical') assert.match(result,/identical bytes/)
+  else assert.doesNotMatch(result,/identical bytes/)
+  if(outcome==='cancelled'||outcome==='timed_out') assert.match(result,/No conclusion/)
+}
+console.log('Application breakdown, candidate restrictions and comparison outcomes passed')
+
+import { criteriaText, ModelCheck, recentTurn, Reply, type Chat } from '../src/Assistant'
+const entry:Chat={
+  drive:'C',volume:d.volume,id:'turn',report:'test',source:'offline fallback',
+  question:'<script>user</script>',message:'Evidence <script>name</script>',savable:true,
+  contextual:true,criteria:{intent:'largest',video:true,limit:3,period:null},
+  evidence:[{name:'get_largest_files',origin:'required',status:'observed',rows:[['<script>bad</script>',2345]],seconds:0.01},
+    {name:'get_disk_usage',origin:'model',status:'observed',rows:[['Free',100]],seconds:0.01}],
+  step:{page:'Storage explorer',advice:'Review evidence',basis:'get_largest_files'},
+  suggestions:['Can I move those?'],
+  inference:{rounds:1,attempts:1,tokens:110,seconds:0.12,reserved_usd:0.0001,issue:'rate_limited'}
+}
+assert.match(criteriaText(entry.criteria),/Videos/)
+assert.equal(recentTurn([entry,{...entry,volume:'changed'}],d)?.volume,d.volume)
+assert.equal(recentTurn([entry],{...d,volume:'replacement'}),undefined)
+const reply=html(<Reply m={entry} fresh save={blank} go={blank}/>)
+assert.match(reply,/Model selected/)
+assert.match(reply,/Save search/)
+assert.match(reply,/Follow-up/)
+assert.match(reply,/rate limit/)
+assert.match(reply,/110 tokens/)
+assert.doesNotMatch(reply,/<script>/)
+const old=html(<Reply m={entry} fresh={false} save={blank} go={blank}/>)
+assert.match(old,/Earlier report/)
+assert.doesNotMatch(old,/Save search/)
+assert.doesNotMatch(html(<Reply m={{...entry,savable:false}} fresh save={blank} go={blank}/>),/Save search/)
+const groqCheck=html(<ModelCheck provider="groq" model="test" run={blank}/>)
+assert.match(groqCheck,/billable Groq/)
+assert.match(groqCheck,/disabled="">Test saved model/)
+assert.doesNotMatch(html(<ModelCheck provider="offline" model="" run={blank}/>),/Test saved model/)
+const conversation=html(<Assistant {...props} chat={[entry]} setChat={blank}/>)
+assert.match(conversation,/Saved searches/)
+assert.match(conversation,/Can I move those/)
+assert.doesNotMatch(conversation,/<script>/)
+console.log('Drive-bound follow-ups, evidence, saved searches and provider confirmation passed')

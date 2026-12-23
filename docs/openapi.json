@@ -1,0 +1,2723 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "DiskGuardian AI",
+    "version": "0.4.0"
+  },
+  "paths": {
+    "/api/overview": {
+      "get": {
+        "summary": "Overview",
+        "operationId": "overview_api_overview_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/settings": {
+      "post": {
+        "summary": "Configure",
+        "operationId": "configure_api_settings_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Settings"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/investigate": {
+      "post": {
+        "summary": "Investigate",
+        "operationId": "investigate_api_investigate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Drive"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/cancel": {
+      "post": {
+        "summary": "Cancel",
+        "operationId": "cancel_api_cancel_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/index": {
+      "get": {
+        "summary": "Index",
+        "operationId": "index_api_index_get",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]$",
+              "title": "Drive"
+            }
+          },
+          {
+            "name": "report",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$",
+              "title": "Report"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Insights"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/refresh": {
+      "post": {
+        "summary": "Refresh",
+        "operationId": "refresh_api_refresh_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Refresh"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/duplicates/compare": {
+      "post": {
+        "summary": "Compare",
+        "operationId": "compare_api_duplicates_compare_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompareRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Comparison"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/files": {
+      "get": {
+        "summary": "Files",
+        "operationId": "files_api_files_get",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]$",
+              "title": "Drive"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512,
+              "default": "",
+              "title": "Q"
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "Category"
+            }
+          },
+          {
+            "name": "app",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 80,
+              "default": "",
+              "title": "App"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reveal": {
+      "post": {
+        "summary": "Reveal",
+        "operationId": "reveal_api_reveal_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ask": {
+      "post": {
+        "summary": "Ask",
+        "operationId": "ask_api_ask_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Ask"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Answer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/chat/clear": {
+      "post": {
+        "summary": "Clear Chat",
+        "operationId": "clear_chat_api_chat_clear_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches": {
+      "get": {
+        "summary": "Searches",
+        "operationId": "searches_api_searches_get",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]$",
+              "title": "Drive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearch"
+                  },
+                  "title": "Response Searches Api Searches Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Save Search",
+        "operationId": "save_search_api_searches_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveSearch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/searches/edit": {
+      "post": {
+        "summary": "Edit Search",
+        "operationId": "edit_search_api_searches_edit_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/provider/test": {
+      "post": {
+        "summary": "Test Provider",
+        "operationId": "test_provider_api_provider_test_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProviderTest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProviderStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans": {
+      "post": {
+        "summary": "Preview",
+        "operationId": "preview_api_plans_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Plan"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plans/queue": {
+      "post": {
+        "summary": "Queue",
+        "operationId": "queue_api_plans_queue_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QueueRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/proposals": {
+      "get": {
+        "summary": "Proposals",
+        "operationId": "proposals_api_proposals_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/propose": {
+      "post": {
+        "summary": "Propose",
+        "operationId": "propose_api_propose_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Proposal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/current": {
+      "get": {
+        "summary": "Transfer Status",
+        "operationId": "transfer_status_api_transfers_current_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Progress"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Transfer Status Api Transfers Current Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/cancel": {
+      "post": {
+        "summary": "Cancel Transfer",
+        "operationId": "cancel_transfer_api_transfers_cancel_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Operation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/transfers/inspect": {
+      "post": {
+        "summary": "Inspect",
+        "operationId": "inspect_api_transfers_inspect_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Inspection"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/decide": {
+      "post": {
+        "summary": "Decide",
+        "operationId": "decide_api_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Decision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/history": {
+      "get": {
+        "summary": "Audit",
+        "operationId": "audit_api_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/models": {
+      "get": {
+        "summary": "Models",
+        "operationId": "models_api_models_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/credential": {
+      "post": {
+        "summary": "Credential",
+        "operationId": "credential_api_credential_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Credential"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notes": {
+      "get": {
+        "summary": "Notes",
+        "operationId": "notes_api_notes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Note",
+        "operationId": "note_api_notes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Note"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forget": {
+      "post": {
+        "summary": "Forget",
+        "operationId": "forget_api_forget_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/schema": {
+      "get": {
+        "summary": "Schema",
+        "operationId": "schema_api_schema_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/quit": {
+      "post": {
+        "summary": "Quit App",
+        "operationId": "quit_app_api_quit_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Answer": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "inference": {
+            "$ref": "#/components/schemas/Usage"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/Criteria"
+          },
+          "contextual": {
+            "type": "boolean",
+            "title": "Contextual"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report"
+          },
+          "savable": {
+            "type": "boolean",
+            "title": "Savable"
+          },
+          "step": {
+            "$ref": "#/components/schemas/NextStep"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Suggestions"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "message",
+          "evidence",
+          "inference",
+          "criteria",
+          "contextual",
+          "report",
+          "savable",
+          "step",
+          "suggestions"
+        ],
+        "title": "Answer"
+      },
+      "AppUsage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "sample_folder": {
+            "type": "string",
+            "title": "Sample Folder"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "size",
+          "count",
+          "categories",
+          "sample_folder",
+          "basis"
+        ],
+        "title": "AppUsage"
+      },
+      "Ask": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1500,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
+          },
+          "search": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive"
+        ],
+        "title": "Ask"
+      },
+      "Candidate": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          },
+          "policy": {
+            "type": "string",
+            "title": "Policy"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity",
+          "path",
+          "modified",
+          "policy"
+        ],
+        "title": "Candidate"
+      },
+      "Choice": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^\\d+:\\d+$",
+            "title": "Identity"
+          },
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "destination": {
+            "type": "string",
+            "title": "Destination"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "modified": {
+            "type": "string",
+            "title": "Modified"
+          },
+          "category": {
+            "type": "string",
+            "title": "Category"
+          },
+          "classification": {
+            "type": "string",
+            "const": "B",
+            "title": "Classification",
+            "default": "B"
+          },
+          "suggested": {
+            "type": "boolean",
+            "title": "Suggested"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity",
+          "path",
+          "destination",
+          "size",
+          "modified",
+          "category",
+          "suggested"
+        ],
+        "title": "Choice"
+      },
+      "CompareRequest": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "report": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Report"
+          },
+          "identities": {
+            "prefixItems": [
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^\\d+:\\d+$"
+              },
+              {
+                "type": "string",
+                "maxLength": 100,
+                "pattern": "^\\d+:\\d+$"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Identities"
+          },
+          "consent": {
+            "type": "boolean",
+            "title": "Consent"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "report",
+          "identities",
+          "consent"
+        ],
+        "title": "CompareRequest"
+      },
+      "Comparison": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "identical",
+              "different",
+              "cancelled",
+              "timed_out"
+            ],
+            "title": "Outcome"
+          },
+          "compared": {
+            "type": "integer",
+            "title": "Compared"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "outcome",
+          "compared",
+          "size",
+          "seconds"
+        ],
+        "title": "Comparison"
+      },
+      "Credential": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 300,
+            "format": "password",
+            "title": "Key",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "Credential"
+      },
+      "Criteria": {
+        "properties": {
+          "intent": {
+            "type": "string",
+            "enum": [
+              "outcomes",
+              "permissions",
+              "protect",
+              "explain",
+              "duplicate",
+              "relocation",
+              "old",
+              "development",
+              "cache",
+              "applications",
+              "prevent",
+              "growth",
+              "largest",
+              "investigate"
+            ],
+            "title": "Intent"
+          },
+          "period": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "hour",
+                  "day",
+                  "week",
+                  "month"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "default": 5
+          },
+          "video": {
+            "type": "boolean",
+            "title": "Video",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "intent"
+        ],
+        "title": "Criteria"
+      },
+      "Decision": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "approved",
+              "rejected",
+              "skipped",
+              "protect_file",
+              "protect_folder",
+              "restore"
+            ],
+            "title": "Action"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "action"
+        ],
+        "title": "Decision"
+      },
+      "Drive": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive"
+        ],
+        "title": "Drive"
+      },
+      "EditSearch": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "rename",
+              "delete"
+            ],
+            "title": "Action"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60,
+                "minLength": 1,
+                "pattern": "^[^\\x00-\\x1f\\u202a-\\u202e\\u2066-\\u2069]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "id",
+          "action"
+        ],
+        "title": "EditSearch"
+      },
+      "Evidence": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "observed",
+              "estimate",
+              "recommendation",
+              "hypothesis",
+              "unavailable"
+            ],
+            "title": "Status"
+          },
+          "rows": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ]
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "maxItems": 32,
+            "title": "Rows"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "required",
+              "adaptive",
+              "model"
+            ],
+            "title": "Origin",
+            "default": "required"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds",
+            "default": 0
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "status",
+          "rows"
+        ],
+        "title": "Evidence"
+      },
+      "FileRequest": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[0-9]+:[0-9]+$",
+            "title": "Identity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "identity"
+        ],
+        "title": "FileRequest"
+      },
+      "Group": {
+        "properties": {
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "extension": {
+            "type": "string",
+            "title": "Extension"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "size",
+          "extension",
+          "count",
+          "files"
+        ],
+        "title": "Group"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Insights": {
+        "properties": {
+          "report": {
+            "type": "string",
+            "title": "Report"
+          },
+          "indexed": {
+            "type": "integer",
+            "title": "Indexed"
+          },
+          "logical": {
+            "type": "integer",
+            "title": "Logical"
+          },
+          "categories": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Categories"
+          },
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/AppUsage"
+            },
+            "type": "array",
+            "title": "Apps"
+          },
+          "app_count": {
+            "type": "integer",
+            "title": "App Count"
+          },
+          "unattributed": {
+            "type": "integer",
+            "title": "Unattributed"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "type": "array",
+            "title": "Groups"
+          },
+          "more_groups": {
+            "type": "boolean",
+            "title": "More Groups"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "report",
+          "indexed",
+          "logical",
+          "categories",
+          "apps",
+          "app_count",
+          "unattributed",
+          "groups",
+          "more_groups"
+        ],
+        "title": "Insights"
+      },
+      "InspectRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "verify": {
+            "type": "boolean",
+            "title": "Verify",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "InspectRequest"
+      },
+      "Inspection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "phase": {
+            "type": "string",
+            "title": "Phase"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "destination": {
+            "$ref": "#/components/schemas/Observation"
+          },
+          "partial": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Observation"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verification": {
+            "type": "string",
+            "enum": [
+              "unavailable",
+              "available",
+              "verified",
+              "mismatch",
+              "blocked"
+            ],
+            "title": "Verification"
+          },
+          "guidance": {
+            "type": "string",
+            "title": "Guidance"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "phase",
+          "source",
+          "destination",
+          "partial",
+          "verification",
+          "guidance"
+        ],
+        "title": "Inspection"
+      },
+      "NextStep": {
+        "properties": {
+          "page": {
+            "type": "string",
+            "enum": [
+              "Storage explorer",
+              "Settings",
+              "History",
+              "Recovery planner",
+              "Overview"
+            ],
+            "title": "Page"
+          },
+          "advice": {
+            "type": "string",
+            "title": "Advice"
+          },
+          "basis": {
+            "type": "string",
+            "title": "Basis"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "page",
+          "advice",
+          "basis"
+        ],
+        "title": "NextStep"
+      },
+      "Note": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{32}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Body"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "Note"
+      },
+      "Observation": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "volume_changed",
+              "missing",
+              "inaccessible",
+              "present",
+              "changed",
+              "matched"
+            ],
+            "title": "State"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "path",
+          "state"
+        ],
+        "title": "Observation"
+      },
+      "Operation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "Operation"
+      },
+      "Plan": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Target"
+          },
+          "source_volume": {
+            "type": "string",
+            "title": "Source Volume"
+          },
+          "target_volume": {
+            "type": "string",
+            "title": "Target Volume"
+          },
+          "source_free": {
+            "type": "integer",
+            "title": "Source Free"
+          },
+          "target_free": {
+            "type": "integer",
+            "title": "Target Free"
+          },
+          "goal": {
+            "type": "integer",
+            "title": "Goal"
+          },
+          "gap": {
+            "type": "integer",
+            "title": "Gap"
+          },
+          "trigger": {
+            "type": "integer",
+            "title": "Trigger"
+          },
+          "reserved": {
+            "type": "integer",
+            "title": "Reserved"
+          },
+          "budget": {
+            "type": "integer",
+            "title": "Budget"
+          },
+          "suggested_bytes": {
+            "type": "integer",
+            "title": "Suggested Bytes"
+          },
+          "shortfall": {
+            "type": "integer",
+            "title": "Shortfall"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/Choice"
+            },
+            "type": "array",
+            "title": "Choices"
+          },
+          "considered": {
+            "type": "integer",
+            "title": "Considered"
+          },
+          "excluded": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Excluded"
+          },
+          "limited": {
+            "type": "boolean",
+            "title": "Limited"
+          },
+          "expires_at": {
+            "type": "number",
+            "title": "Expires At"
+          },
+          "investigation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Investigation"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "drive",
+          "target",
+          "source_volume",
+          "target_volume",
+          "source_free",
+          "target_free",
+          "goal",
+          "gap",
+          "trigger",
+          "reserved",
+          "budget",
+          "suggested_bytes",
+          "shortfall",
+          "choices",
+          "considered",
+          "excluded",
+          "limited",
+          "expires_at",
+          "investigation"
+        ],
+        "title": "Plan"
+      },
+      "PreviewRequest": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Target"
+          },
+          "target_volume": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Target Volume"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "target",
+          "target_volume"
+        ],
+        "title": "PreviewRequest"
+      },
+      "Progress": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "copying",
+              "checking_source",
+              "checking_copy",
+              "finalizing"
+            ],
+            "title": "Phase"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "cancelling": {
+            "type": "boolean",
+            "title": "Cancelling",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "phase",
+          "completed",
+          "total"
+        ],
+        "title": "Progress"
+      },
+      "Proposal": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[0-9]+:[0-9]+$",
+            "title": "Identity"
+          },
+          "target": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Target"
+          },
+          "remove": {
+            "type": "boolean",
+            "title": "Remove"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "identity",
+          "target",
+          "remove"
+        ],
+        "title": "Proposal"
+      },
+      "ProviderStatus": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "title": "Model"
+          },
+          "ready": {
+            "type": "boolean",
+            "title": "Ready"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "reserved_usd": {
+            "type": "number",
+            "title": "Reserved Usd"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "ready",
+          "status",
+          "seconds",
+          "tokens",
+          "reserved_usd"
+        ],
+        "title": "ProviderStatus"
+      },
+      "ProviderTest": {
+        "properties": {
+          "provider": {
+            "type": "string",
+            "pattern": "^(ollama|groq)$",
+            "title": "Provider"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Model"
+          },
+          "confirmed": {
+            "type": "boolean",
+            "title": "Confirmed"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "provider",
+          "model",
+          "confirmed"
+        ],
+        "title": "ProviderTest"
+      },
+      "QueueRequest": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "identities": {
+            "items": {
+              "type": "string",
+              "maxLength": 100,
+              "pattern": "^\\d+:\\d+$"
+            },
+            "type": "array",
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Identities"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "identities"
+        ],
+        "title": "QueueRequest"
+      },
+      "QueueResult": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Ids"
+          },
+          "estimated_bytes": {
+            "type": "integer",
+            "title": "Estimated Bytes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids",
+          "estimated_bytes"
+        ],
+        "title": "QueueResult"
+      },
+      "Refresh": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "identity": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[0-9]+:[0-9]+$",
+            "title": "Identity"
+          },
+          "report": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Report"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "identity",
+          "report"
+        ],
+        "title": "Refresh"
+      },
+      "SaveSearch": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "turn": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Turn"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\u202a-\\u202e\\u2066-\\u2069]+$",
+            "title": "Title"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "turn",
+          "title"
+        ],
+        "title": "SaveSearch"
+      },
+      "SavedSearch": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\u202a-\\u202e\\u2066-\\u2069]+$",
+            "title": "Title"
+          },
+          "at": {
+            "type": "number",
+            "title": "At"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/Criteria"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "at",
+          "criteria"
+        ],
+        "title": "SavedSearch"
+      },
+      "Settings": {
+        "properties": {
+          "drives": {
+            "items": {
+              "$ref": "#/components/schemas/Watch"
+            },
+            "type": "array",
+            "maxItems": 26,
+            "minItems": 1,
+            "title": "Drives"
+          },
+          "protected": {
+            "items": {
+              "type": "string",
+              "maxLength": 1024,
+              "minLength": 3
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Protected"
+          },
+          "interval": {
+            "type": "integer",
+            "maximum": 1440.0,
+            "minimum": 1.0,
+            "title": "Interval",
+            "default": 15
+          },
+          "cooldown": {
+            "type": "integer",
+            "maximum": 43200.0,
+            "minimum": 1.0,
+            "title": "Cooldown",
+            "default": 360
+          },
+          "notifications": {
+            "type": "boolean",
+            "title": "Notifications",
+            "default": true
+          },
+          "notify_minutes": {
+            "type": "integer",
+            "maximum": 43200.0,
+            "minimum": 1.0,
+            "title": "Notify Minutes",
+            "default": 360
+          },
+          "quiet_start": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet Start"
+          },
+          "quiet_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quiet End"
+          },
+          "daily": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily"
+          },
+          "battery_saver": {
+            "type": "boolean",
+            "title": "Battery Saver",
+            "default": true
+          },
+          "monitoring": {
+            "type": "boolean",
+            "title": "Monitoring",
+            "default": true
+          },
+          "startup": {
+            "type": "boolean",
+            "title": "Startup",
+            "default": false
+          },
+          "tray": {
+            "type": "boolean",
+            "title": "Tray",
+            "default": true
+          },
+          "auto_index_cleanup": {
+            "type": "boolean",
+            "title": "Auto Index Cleanup",
+            "default": false
+          },
+          "retention": {
+            "type": "integer",
+            "maximum": 365.0,
+            "minimum": 1.0,
+            "title": "Retention",
+            "default": 30
+          },
+          "scan_entries": {
+            "type": "integer",
+            "maximum": 100000.0,
+            "minimum": 100.0,
+            "title": "Scan Entries",
+            "default": 15000
+          },
+          "scan_seconds": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 1.0,
+            "title": "Scan Seconds",
+            "default": 30
+          },
+          "scan_rate": {
+            "type": "integer",
+            "maximum": 20000.0,
+            "minimum": 50.0,
+            "title": "Scan Rate",
+            "default": 3000
+          },
+          "comparison_mib_s": {
+            "type": "integer",
+            "maximum": 512.0,
+            "minimum": 1.0,
+            "title": "Comparison Mib S",
+            "default": 64
+          },
+          "comparison_seconds": {
+            "type": "integer",
+            "maximum": 1800.0,
+            "minimum": 1.0,
+            "title": "Comparison Seconds",
+            "default": 120
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "offline",
+              "ollama",
+              "groq"
+            ],
+            "title": "Provider",
+            "default": "offline"
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 100,
+            "pattern": "^[a-zA-Z0-9._:/-]*$",
+            "title": "Model",
+            "default": ""
+          },
+          "cloud_consent": {
+            "type": "boolean",
+            "title": "Cloud Consent",
+            "default": false
+          },
+          "monthly_usd": {
+            "type": "number",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Monthly Usd",
+            "default": 0
+          },
+          "usd_per_million": {
+            "type": "number",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Usd Per Million",
+            "default": 0
+          },
+          "iterations": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Iterations",
+            "default": 2
+          },
+          "tool_calls": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 2.0,
+            "title": "Tool Calls",
+            "default": 8
+          },
+          "inference_seconds": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Inference Seconds",
+            "default": 15
+          },
+          "tool_seconds": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Tool Seconds",
+            "default": 5
+          },
+          "tokens": {
+            "type": "integer",
+            "maximum": 16384.0,
+            "minimum": 1024.0,
+            "title": "Tokens",
+            "default": 4096
+          },
+          "retries": {
+            "type": "integer",
+            "maximum": 3.0,
+            "minimum": 0.0,
+            "title": "Retries",
+            "default": 1
+          },
+          "temperature": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Temperature",
+            "default": 0.1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drives"
+        ],
+        "title": "Settings"
+      },
+      "Usage": {
+        "properties": {
+          "rounds": {
+            "type": "integer",
+            "title": "Rounds"
+          },
+          "attempts": {
+            "type": "integer",
+            "title": "Attempts"
+          },
+          "tokens": {
+            "type": "integer",
+            "title": "Tokens"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "reserved_usd": {
+            "type": "number",
+            "title": "Reserved Usd"
+          },
+          "issue": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "rounds",
+          "attempts",
+          "tokens",
+          "seconds",
+          "reserved_usd",
+          "issue"
+        ],
+        "title": "Usage"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Watch": {
+        "properties": {
+          "drive": {
+            "type": "string",
+            "pattern": "^[A-Z]$",
+            "title": "Drive"
+          },
+          "volume": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Volume"
+          },
+          "unit": {
+            "type": "string",
+            "enum": [
+              "GB",
+              "%"
+            ],
+            "title": "Unit"
+          },
+          "trigger": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Trigger"
+          },
+          "target": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Target"
+          },
+          "destination": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Z]$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination"
+          },
+          "destination_volume": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Destination Volume"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "drive",
+          "volume",
+          "unit",
+          "trigger",
+          "target"
+        ],
+        "title": "Watch"
+      }
+    },
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "name": "X-Guardian",
+        "in": "header"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ]
+}

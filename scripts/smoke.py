@@ -1,0 +1,90 @@
+"""Start a private unconfigured profile, exercise the packaged API, then stop it."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from backend.providers import dpapi
+
+
+def smoke(root):
+    exe = root / "runtime" / "python.exe"
+    with tempfile.TemporaryDirectory() as folder:
+        cmd = [
+            str(exe if exe.is_file() else sys.executable),
+            "-I",
+            "-B",
+            str(root / "launch.py"),
+            "--background",
+            "--no-tray",
+            "--data-dir",
+            folder,
+        ]
+        session = Path(folder) / "session.dpapi"
+        proc = subprocess.Popen(cmd, creationflags=subprocess.CREATE_NO_WINDOW)
+        try:
+            for _ in range(150):
+                if session.is_file() and session.stat().st_size:
+                    break
+                if proc.poll() is not None:
+                    raise RuntimeError("Startup failed")
+                time.sleep(0.1)
+            base, token = dpapi(session.read_bytes(), True).decode().split("#")
+            http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+            def fetch(path, body=None, key=token):
+                return http.open(
+                    urllib.request.Request(
+                        base + path,
+                        data=body,
+                        headers={"X-Guardian": key, "Content-Type": "application/json"},
+                    ),
+                    timeout=4,
+                ).read()
+
+            assert (
+                b"DiskGuardian" in fetch("")
+                and len(fetch("app.js")) > 10000
+                and b".card" in fetch("app.css")
+            )
+            try:
+                fetch("api/overview", key="missing")
+            except urllib.error.HTTPError as e:
+                assert e.code == 403
+            else:
+                raise AssertionError("Missing session check")
+            assert json.loads(fetch("api/overview"))["settings"] is None
+            schema = json.loads(fetch("api/schema"))
+            assert schema["info"]["version"] == "0.4.0"
+            assert "/api/plans/queue" in schema["paths"] and "/api/transfers/inspect" in schema["paths"]
+            assert {"/api/index", "/api/refresh", "/api/duplicates/compare"} <= schema["paths"].keys()
+            assert {"/api/searches", "/api/chat/clear", "/api/provider/test"} <= schema["paths"].keys()
+            assert json.loads(fetch("api/transfers/current")) is None
+            assert (
+                subprocess.run(
+                    cmd, check=True, timeout=10, creationflags=subprocess.CREATE_NO_WINDOW
+                ).returncode
+                == 0
+            )
+            assert json.loads(fetch("api/quit", b"{}"))["stopping"]
+            assert proc.wait(10) == 0
+            print("Passed static bundle, session gate, preview, single-instance and shutdown checks")
+        finally:
+            if proc.poll() is None:
+                proc.terminate()
+                proc.wait()
+    subprocess.run(
+        [cmd[0], "-I", "-B", str(root / "scripts" / "transfer_smoke.py")],
+        check=True,
+        timeout=30,
+        creationflags=subprocess.CREATE_NO_WINDOW,
+    )
+
+
+if __name__ == "__main__":
+    smoke(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.cwd())
