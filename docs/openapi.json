@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "DiskGuardian AI",
-    "version": "0.5.0"
+    "version": "0.6.0"
   },
   "paths": {
     "/api/overview": {
@@ -15,6 +15,46 @@
             "content": {
               "application/json": {
                 "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/forecast": {
+      "get": {
+        "summary": "Forecast",
+        "operationId": "forecast_api_forecast_get",
+        "parameters": [
+          {
+            "name": "drive",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]$",
+              "title": "Drive"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Forecast"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -1560,6 +1600,7 @@
               "applications",
               "prevent",
               "growth",
+              "forecast",
               "largest",
               "investigate"
             ],
@@ -1791,6 +1832,156 @@
           "identity"
         ],
         "title": "FileRequest"
+      },
+      "Forecast": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "collecting",
+              "stale",
+              "variable",
+              "steady",
+              "projected"
+            ],
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "anchors": {
+            "type": "integer",
+            "title": "Anchors"
+          },
+          "span_days": {
+            "type": "number",
+            "title": "Span Days"
+          },
+          "free": {
+            "type": "integer",
+            "title": "Free"
+          },
+          "trigger": {
+            "type": "integer",
+            "title": "Trigger"
+          },
+          "horizon_days": {
+            "type": "integer",
+            "title": "Horizon Days",
+            "default": 90
+          },
+          "daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily"
+          },
+          "recent_daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recent Daily"
+          },
+          "slow_daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slow Daily"
+          },
+          "fast_daily": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast Daily"
+          },
+          "trigger_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trigger Days"
+          },
+          "full_days": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Days"
+          },
+          "checks": {
+            "type": "integer",
+            "title": "Checks",
+            "default": 0
+          },
+          "median_error": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Error"
+          },
+          "consistent": {
+            "type": "boolean",
+            "title": "Consistent",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status",
+          "detail",
+          "latest",
+          "anchors",
+          "span_days",
+          "free",
+          "trigger"
+        ],
+        "title": "Forecast"
       },
       "Group": {
         "properties": {
@@ -3169,6 +3360,19 @@
             "type": "number",
             "exclusiveMinimum": 0.0,
             "title": "Target"
+          },
+          "warning_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Warning Days"
           },
           "destination": {
             "anyOf": [

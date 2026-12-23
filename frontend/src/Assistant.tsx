@@ -33,7 +33,7 @@ export type Chat = {
 
 const starters=[
   'Why is this drive filling up?', 'What grew this week?', 'Show the top 5 largest videos',
-  'Which app uses the most storage?', 'Find duplicate videos', 'Show development caches',
+  'When will my drive run out of space?', 'Which app uses the most storage?', 'Find duplicate videos', 'Show development caches',
   'What did previous transfers recover?', 'Suggest files to move'
 ]
 

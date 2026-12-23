@@ -14,6 +14,9 @@ flowchart LR
   Scan --> DB[(SQLite)]
   Monitor --> DB
   DB --> Stats[Deterministic history]
+  Stats --> Forecast[Per-volume capacity forecast]
+  Forecast --> UI
+  Forecast -->|opt-in| Notice[Advance notice]
   G --> Agent[Bounded investigation]
   Stats --> Agent
   Agent -->|aggregate request| Provider[Offline / Ollama / Groq]
@@ -56,7 +59,7 @@ sequenceDiagram
 
 ## State machine
 
-The authoritative transition table is `backend/monitoring.py::EDGES`. Repeated samples allow self transitions. Errors may occur from any state. UNCONFIGURED can become HEALTHY or LOW_STORAGE only after validated configuration. A low sample opens a latched episode. HEALTHY, LOW_STORAGE, RECOVERED and AWAITING_APPROVAL can enter INVESTIGATING. A scan returns to a measured state or awaits review. Only the index policy can enter EXECUTING directly from investigation. A file operation always goes through AWAITING_APPROVAL. EXECUTING proceeds to VERIFYING or ERROR. Verification returns to a sampled state. ERROR permits resampling and investigation without replay. The persisted low flag remains independent of approval and activity indicators.
+The authoritative transition table is `backend/monitoring.py::EDGES`. Repeated samples allow self transitions. Errors may occur from any state. UNCONFIGURED can become HEALTHY or LOW_STORAGE only after validated configuration. A low sample opens a latched episode. HEALTHY, LOW_STORAGE, RECOVERED and AWAITING_APPROVAL can enter INVESTIGATING. A scan returns to a measured state or awaits review. Authorized index and pip maintenance can enter EXECUTING from investigation. Personal transfers require AWAITING_APPROVAL. Forecasts have no state transition or execution authority. EXECUTING proceeds to VERIFYING or ERROR. Verification returns to a sampled state. ERROR permits resampling and investigation without replay. The persisted low flag remains independent of approval and activity indicators.
 
 The scheduler uses one process lock per data directory and one work gate. Reads of dashboard snapshots remain available while a worker scans. A stop signal cancels traversal between entries. The app handles missed intervals with a fresh capacity sample. Each configured volume is bound by drive letter and volume identity. A reused drive letter fails closed.
 
@@ -66,7 +69,7 @@ See [SQL DDL](../backend/schema.sql). SQLite uses WAL, full synchronization and 
 
 | Relation | Role |
 |---|---|
-| kv | Validated preferences, protected credential, per-volume monitor state, scan queue and timestamp |
+| kv | Validated preferences, protected credential, per-volume monitor and early warning state, scan queue and timestamp |
 | samples | Capacity measurements by volume and time |
 | reports | Bounded investigation summaries, coverage, categories, application hints, growth and evidence IDs |
 | folder_samples | Latest comparable direct file totals by fully enumerated folder |
@@ -84,7 +87,7 @@ Version 0.2 adds a [deterministic planner and inspection path](recovery.md). Pen
 
 The scanner incrementally enumerates a queue of local directories, prioritizing common personal folders. It budgets entries, elapsed time, entry rate, depth and queue size. It uses no content hashes until a transfer. Interrupted directory position uses an enumeration offset. A changing directory can cause missed or repeated entries. It is a sample, not an NTFS journal. Folder comparison excludes interrupted or inaccessible direct listings. Only non-continuation passes without a remaining queue compare category and app totals. Coverage changes can still distort estimates. A cache category increasing on consecutive comparable reports is a recurrence hint.
 
-For an hour, day, week and rolling 30-day window, the nearest comparable sample within 15% of the window is used if the elapsed span covers at least 80%. Net growth is first free bytes minus latest free bytes over elapsed days at the same total capacity. At least three observations over a day are required. Only positive net growth yields a linear time-to-trigger estimate. An unusual increase requires six usable rate intervals and exceeds the maximum of zero, triple the prior median and the prior median plus six median absolute deviations. These statistics never authorize changes.
+For an hour, day, week and rolling 30-day window, the nearest comparable sample within 15% of the window is used if the elapsed span covers at least 80%. Net growth is first free bytes minus latest free bytes over elapsed days at the same total capacity. At least three observations over a day are required. [Decision 15](forecast.md) describes the separate daily trend, projected trigger, exhaustion estimate, retrospective checks and optional warnings. An unusual increase requires six usable rate intervals and exceeds the maximum of zero, triple the prior median and the prior median plus six median absolute deviations. These statistics never authorize changes.
 
 ## Decision records
 

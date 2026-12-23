@@ -23,8 +23,13 @@ class Watch(Strict):
     unit: Literal["GB", "%"]
     trigger: float = Field(gt=0)
     target: float = Field(gt=0)
+    warning_days: int | None = Field(None, ge=1, le=90, strict=True)
     destination: Key | None = None
     destination_volume: str | None = None
+
+    def same_scope(self, other: Watch):
+        # A notification preference cannot reset the low-space latch or change execution authority.
+        return self.model_copy(update={"warning_days": other.warning_days}) == other
 
     def limits(self, total: int) -> tuple[int, int]:
         scale = Decimal(total) / 100 if self.unit == "%" else Decimal(10**9)

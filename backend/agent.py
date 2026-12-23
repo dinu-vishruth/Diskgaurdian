@@ -7,6 +7,7 @@ from pydantic import Field
 
 from .config import Strict
 from .database import uid
+from .forecast import describe, duration
 from .policy import classify
 from .providers import LLMProvider, Selection, failure
 from .scanner import VIDEO
@@ -17,7 +18,8 @@ TOOLS = {
     "scan_directory": "Coverage of the latest bounded pass",
     "get_largest_files": "Largest indexed files",
     "get_largest_directories": "Largest observed direct folder totals",
-    "analyze_storage_growth": "Changes and forecast",
+    "analyze_storage_growth": "Net and folder changes",
+    "get_storage_forecast": "Local estimate of time to the trigger and a full drive",
     "identify_cache_usage": "Observed cache categories",
     "inspect_development_storage": "Build and package artifacts",
     "detect_duplicate_candidates": "Same-size and extension candidates",
@@ -52,6 +54,11 @@ RULES = [
         "relocation",
         r"\bmove\b|relocat|transfer|recovery target|free up|recovery plan",
         ["generate_relocation_proposal", "estimate_action_impact"],
+    ),
+    (
+        "forecast",
+        r"forecast|predict|run out|fill up|(?:get|be|become) full|time (?:left|remaining)|how (?:long|many days).*(?:space|storage|drive|disk|until|before)|(?:reach|hit|cross) (?:my |the )?(?:trigger|threshold)",
+        ["get_storage_forecast", "get_disk_usage"],
     ),
     ("old", r"\bold\b|unmodified|modified", ["old_files"]),
     (
@@ -164,6 +171,19 @@ class Investigation:
             if self.period:
                 changes = {self.period: changes[self.period]} if self.period in changes else {}
             return "observed", changes
+        if n == "get_storage_forecast":
+            f = h.get("forecast")
+            if not f:
+                return "unavailable", {}
+            facts = {"Trigger": f["trigger"], "Daily readings": str(f["anchors"])}
+            if f["status"] == "projected":
+                return "estimate", {
+                    "Time to trigger": duration(f["trigger_days"]),
+                    "Time to full": duration(f["full_days"]),
+                    "Estimated daily use": f["daily"],
+                    **facts,
+                }
+            return "observed", {"Forecast status": f["detail"], **facts}
         if n == "analyze_storage_growth":
             return "estimate", ({"Net per day": h["daily"]} if h["daily"] is not None else {}) | r.get(
                 "growth", {}
@@ -323,7 +343,7 @@ class Investigation:
         reason = None
         rounds = 0
         source = "offline"
-        if use_model and self.s.provider != "offline":
+        if intent != "forecast" and use_model and self.s.provider != "offline":
             provider = provider or LLMProvider(self.s, self.store, self.trace)
             try:
                 for _ in range(self.s.iterations):
@@ -362,6 +382,7 @@ class Investigation:
             "old": "These are the oldest modification dates among the largest indexed files. Age does not imply disposability.",
             "applications": "These are inferred from folder names. They may include shared data.",
             "prevent": "Check repeat growth below. Set a daily investigation and review the responsible app’s cache or recording settings.",
+            "forecast": describe(self.h.get("forecast")),
             "growth": "Positive changes mean more storage used. A missing period lacks comparable samples.",
             "development": "Package and build data may be required. Review with the owning package manager.",
             "cache": "Cache estimates describe usage only. No personal files are authorized for cleanup.",
@@ -422,12 +443,12 @@ class Investigation:
             and not self.results[required[0]].rows
         ):
             message += " No matching evidence is available in the current sample."
-        if self.r and not self.r.get("complete"):
+        if intent != "forecast" and self.r and not self.r.get("complete"):
             message += " Scan coverage is partial."
-        if not self.r:
+        if intent != "forecast" and not self.r:
             message += " Run an investigation to collect file metadata."
-        if self.h["days"] is not None and intent in ("investigate", "growth", "prevent"):
-            message += f" At the measured net rate, the threshold is about {self.h['days']} days away."
+        if intent in ("investigate", "growth", "prevent") and self.h.get("forecast"):
+            message += " " + describe(self.h["forecast"])
         self.store.event(
             "answer",
             self.trace,

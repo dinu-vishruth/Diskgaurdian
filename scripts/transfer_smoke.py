@@ -6,6 +6,7 @@ import argparse
 import os
 import sys
 import tempfile
+import time
 from contextlib import ExitStack
 from pathlib import Path
 
@@ -71,6 +72,15 @@ def run():
                 monitoring=False,
             )
         )
+        # Daily readings on the isolated synthetic volume, with no file investigation yet.
+
+        now = time.time()
+        for day in range(1, 9):
+            store.sample(Disk("C", a, "test-source", 10**8, 10**7 + day * 10**6), now - day * 86400)
+        f = g.overview()["disks"][0]["history"]["forecast"]
+        assert f["consistent"] and abs(f["trigger_days"] - 5) < 0.01
+        answer = g.chat.ask(Ask(drive="C", text="When will I run out of space?"))
+        assert "10.0 days" in answer.message and answer.inference.rounds == 0
         source = a / "Videos" / "synthetic.mp4"
         source.parent.mkdir()
         content = os.urandom(1024 * 1024)

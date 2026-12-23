@@ -1,10 +1,12 @@
 """Byte arithmetic only. Historical estimates are independent of inference."""
 
+import math
 import statistics
 import time
 from collections import Counter, defaultdict
 from pathlib import Path
 
+from .forecast import DAY, predict
 from .scanner import Item
 
 
@@ -45,42 +47,104 @@ def compare(current, previous):
     return out
 
 
-def history(store, v, threshold, now=None):
+def history(store, v, threshold, now=None, *, disk=None):
     now = time.time() if now is None else now
-    samples = store.rows("SELECT at,total,free FROM samples WHERE volume=? ORDER BY at", v)
-    if not samples:
-        return dict(points=[], changes={}, daily=None, days=None, sudden=False, count=0)
-    last = samples[-1]
-    same = [s for s in samples if s["total"] == last["total"]]
+    with store.lock:
+        return _history(store, v, threshold, now, disk)
+
+
+def _history(store, v, threshold, now, disk):
+    # Indexed seeks keep the number of materialized rows bounded even at one check per minute.
+    select = "SELECT at,total,free FROM samples WHERE volume=? AND at>=? AND at<=?"
+    prior = select + " ORDER BY at DESC,rowid DESC LIMIT 1"
+    following = select + " ORDER BY at,rowid LIMIT 1"
+    latest = store.rows(prior, v, 0, now)
+
+    def empty():
+        f = predict([], disk.free, threshold, now) if disk else None
+        return dict(
+            points=[],
+            changes={},
+            daily=None,
+            days=None,
+            sudden=False,
+            count=0,
+            forecast=f.model_dump() if f else None,
+        )
+
+    if not latest or disk and (disk.volume != v or latest[0]["total"] != disk.total):
+        return empty()
+    last = latest[0]
+    end = last["at"]
+    # A resized volume starts a new series, even if an earlier size subsequently returns.
+    mismatch = store.rows(
+        "SELECT at FROM samples WHERE volume=? AND at<=? AND (total!=? OR free<0 OR free>total) ORDER BY at DESC LIMIT 1",
+        v,
+        end,
+        last["total"],
+    )
+    start = math.nextafter(mismatch[0]["at"], math.inf) if mismatch else 0
+    count = store.rows(
+        "SELECT count(*) AS n FROM samples WHERE volume=? AND at BETWEEN ? AND ?", v, start, end
+    )[0]["n"]
+    if not count:
+        return empty()
+    first = store.rows(following, v, start, end)[0]
+
+    def nearest(at, tolerance):
+        before = store.rows(prior, v, max(start, at - tolerance), at)
+        after = store.rows(following, v, max(start, at), min(end, at + tolerance))
+        return min(before + after, key=lambda row: abs(row["at"] - at), default=None)
+
     changes = {}
-    for name, span in dict(hour=3600, day=86400, week=604800, month=2592000).items():
-        point = min(same, key=lambda s: abs(s["at"] - (now - span)))
-        if abs(point["at"] - (now - span)) <= span * 0.15 and last["at"] - point["at"] >= span * 0.8:
+    for name, period in dict(hour=3600, day=DAY, week=7 * DAY, month=30 * DAY).items():
+        point = nearest(now - period, period * 0.15)
+        if point and end - point["at"] >= period * 0.8:
             changes[name] = point["free"] - last["free"]
+    span = end - first["at"]
     daily = None
-    days = None
-    span = last["at"] - same[0]["at"]
-    if len(same) >= 3 and span >= 86400:
-        daily = round((same[0]["free"] - last["free"]) * 86400 / span, 2)
-        if daily > 0:
-            days = round(max(0, last["free"] - threshold) / daily, 2)
+    if count >= 3 and span >= DAY:
+        daily = round((first["free"] - last["free"]) * DAY / span, 2)
+
+    anchors = [last]
+    for day in range(1, 31):
+        target = end - day * DAY
+        if target + DAY / 4 < first["at"]:
+            break
+        point = nearest(target, DAY / 4)
+        if point:
+            if anchors[-1]["at"] - point["at"] > 2.5 * DAY:
+                break
+            anchors.append(point)
+    forecast = predict(anchors[::-1], disk.free if disk else last["free"], threshold, now)
+    recent = store.rows(select + " ORDER BY at DESC,rowid DESC LIMIT 31", v, start, end)[::-1]
     rates = [
         (a["free"] - b["free"]) / (b["at"] - a["at"])
-        for a, b in zip(same, same[1:])
+        for a, b in zip(recent, recent[1:])
         if b["at"] - a["at"] >= 1
     ]
     sudden = False
     if len(rates) >= 6:
-        base = rates[-30:-1]
+        base = rates[:-1]
         median = statistics.median(base)
         mad = statistics.median(abs(x - median) for x in base)
         sudden = rates[-1] > max(0, median + 6 * mad, 3 * median)
-    stride = max(1, (len(same) + 238) // 240)
+
+    if count <= 240:
+        chart = store.rows(select + " ORDER BY at,rowid", v, start, end)
+    else:
+        chart = [first]
+        for i in range(1, 239):
+            point = store.rows(following, v, first["at"] + span * i / 239, end)[0]
+            if point["at"] != chart[-1]["at"]:
+                chart.append(point)
+        chart.append(last)
     return dict(
-        points=same[:-1:stride] + [last],
+        points=list({p["at"]: p for p in chart}.values()),
         changes=changes,
         daily=daily,
-        days=days,
+        days=forecast.trigger_days,
         sudden=sudden,
-        count=len(same),
+        count=count,
+        forecast=forecast.model_dump(),
     )

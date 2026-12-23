@@ -8,6 +8,10 @@ Monitoring starts after saving if enabled. An already low drive may start a meta
 
 The scheduler checks the local clock after sleep. A missed daily scan runs on the next eligible check. Battery saving delays automatic scans. Quiet hours silence alerts only. The tray icon opens the dashboard. Tray changes take effect at relaunch. With notifications enabled, History records low-space and unusual-growth notices. Windows may suppress delivery.
 
+## Plan ahead
+
+Open **Overview → Capacity forecast** to compare recent and typical consumption, check how accurate earlier estimates were, and try freeing or consuming space in the calculator. **Settings → Free space** has an optional early warning per drive. Leave it blank for no advance warning. This setting only affects notices. See the [forecast guide](forecast.md) for interpreting the range, data requirements and limitations.
+
 ## Investigate
 
 1. Select a drive card in Overview. Check the free-space bar, alert marker, forecast and recent investigations. Grey or unavailable fields indicate insufficient evidence. A disconnected or replaced volume requires reconnection or a new watch.

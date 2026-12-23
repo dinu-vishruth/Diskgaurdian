@@ -106,15 +106,25 @@ class Store:
         old = self.settings()
         with self.tx() as db:
             for w in s.drives:
-                if not old or w not in old.drives:
+                previous = next((x for x in old.drives if x.same_scope(w)), None) if old else None
+                if not previous:
                     self.set("monitor:" + w.volume, asdict(Monitor()))
+                elif previous.warning_days != w.warning_days:
+                    monitor = self.monitor(w.volume)
+                    monitor.warned = False
+                    self.persist(w.volume, monitor)
             db.execute("UPDATE proposals SET status='expired' WHERE status IN ('pending','skipped')")
             for rule in db.execute("SELECT id,drive,volume FROM cache_rules WHERE active=1").fetchall():
                 watch = next(
                     (w for w in s.drives if w.volume == rule["volume"] and w.drive == rule["drive"]),
                     None,
                 )
-                if not watch or not old or watch not in old.drives or old.protected != s.protected:
+                if (
+                    not watch
+                    or not old
+                    or not any(x.same_scope(watch) for x in old.drives)
+                    or old.protected != s.protected
+                ):
                     db.execute("UPDATE cache_rules SET active=0 WHERE id=?", (rule["id"],))
                     self.event("cache_rule_suspended", rule["id"], reason="scope_changed")
             self.set("settings", s.model_dump())

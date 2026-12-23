@@ -255,3 +255,24 @@ button.destructive{color:white;background:#a43933;padding:11px 16px;border-color
 button.destructive:hover:not(:disabled){background:#862b27;color:white;border-color:#862b27}
 @media(max-width:700px){.cache-metrics{grid-template-columns:1fr}}
 @media(max-width:640px){nav{overflow-x:auto;justify-content:space-between}nav button{padding:0 8px}}
+
+.forecast-layout{grid-template-columns:minmax(0,1.5fr) minmax(280px,1fr);gap:32px}
+.forecast-layout h3{font-size:15px}
+.forecast-layout dl{margin:10px 0 12px}
+.forecast-layout dl>div{display:flex;gap:8px;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.forecast-layout dt{color:var(--soft);font-size:13px}
+.forecast-layout dd{font-weight:600;margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.forecast-wait{background:var(--bg);padding:20px;border-radius:12px;align-self:start}
+.projection strong{font-size:24px;font-variant-numeric:tabular-nums}
+.projection .graph{margin:10px 0 2px}
+.projection .graph svg{height:146px}
+.projection-key{margin:12px 0 4px}
+.projection-key small::before{content:"";display:inline-block;width:16px;border-top:3px solid var(--blue);margin:0 7px 3px 0}
+.projection-key small+small::before{border-top:2px dashed var(--danger)}
+.what-if,.warning-preference{border-top:1px solid var(--line);padding-top:12px}
+.what-if{padding-bottom:12px}
+.what-if .row{margin:12px 0}
+.what-if .grow{min-width:min(220px,100%)}
+.warning-preference{font-size:13px;color:var(--soft)}
+.warning-preference .grow{min-width:min(180px,100%)}
+@media(max-width:970px){.forecast-layout{grid-template-columns:1fr;gap:20px}}

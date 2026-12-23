@@ -10,7 +10,7 @@ from pathlib import Path
 import psutil
 
 from backend.agent import Investigation
-from backend.analysis import summarize
+from backend.analysis import history, summarize
 from backend.config import Settings
 from backend.database import Store
 from backend.executor import Approvals
@@ -62,6 +62,7 @@ def evaluate(base):
 
     cases = {
         "Which app?": "application_usage",
+        "When will I run out of space?": "get_storage_forecast",
         "what grew this week": "get_storage_history",
         "why is my C drive filling up": "get_disk_usage",
         "development caches": "inspect_development_storage",
@@ -133,6 +134,24 @@ def evaluate(base):
         cloud_cost_usd=db.rows("SELECT coalesce(sum(reserved),0) as cost FROM usage")[0]["cost"],
     )
 
+    # High-frequency retention cap. Only the history calculation is timed.
+    end = 150000 * 60
+    with db.tx() as connection:
+        connection.executemany(
+            "INSERT INTO samples VALUES(?,?,?,?)",
+            (("series", end - i * 60, 10**9, 100000000 + i * 1000) for i in range(150000)),
+        )
+    start = time.perf_counter()
+    h = history(db, "series", 28000000, end)
+    ms = (time.perf_counter() - start) * 1000
+    assert h["count"] == 150000 and len(h["points"]) <= 240
+    assert h["forecast"]["anchors"] == 31 and h["days"] == 50
+    report.update(
+        forecast_samples=h["count"],
+        forecast_ms=round(ms, 2),
+        forecast_days_error=abs(h["days"] - 50),
+        chart_points=len(h["points"]),
+    )
     db.close()
     return report
 

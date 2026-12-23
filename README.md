@@ -2,9 +2,15 @@
 
 A local Windows storage investigator with a React dashboard, SQLite history, bounded diagnostic tools and individually reviewed NTFS transfers. The app works offline. You supply every drive’s trigger and recovery target.
 
-**Release status — 0.5.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
+**Release status — 0.6.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
 
-## New in 0.5.0
+## New in 0.6.0
+
+[Capacity forecasts](docs/forecast.md) estimate when a drive will reach your trigger and when it might fill. Overview shows a range of scenarios, recent prediction errors and a calculator for one-time changes. Ask the assistant when you might run out of space. These estimates work offline with capacity samples alone.
+
+Early warnings are off by default. Configure each drive separately in **Settings → Free space**. A forecast can only notify you. Actual measurements still determine low-storage investigations.
+
+## Cleanup introduced in 0.5.0
 
 [Cleanup](docs/cleanup.md) lets you inspect supported pip wheel cache entries locally, then choose whether to remove one file now or allow a scheduled low-storage rule for that exact artifact. Both require explicit confirmation. **Removal is permanent and bypasses the Recycle Bin.** History separates verified logical bytes removed from the change in free space.
 

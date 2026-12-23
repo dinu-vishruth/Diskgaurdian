@@ -34,3 +34,4 @@ Use fake capacities, a controllable clock, disposable SQLite databases, syntheti
 | 12 · 0.3 | Attribute applications, refresh the metadata index incrementally, and compare two eligible files only with consent. See [scanner design and acceptance](scanner.md). |
 | 13 · 0.4 | Resolve bounded follow-ups, rerun user-saved searches and verify provider contracts. See [assistant design](assistant.md) and [test evidence](validation.md). |
 | 14 · 0.5 | Inspect supported pip cache entries with consent, bind approvals to an exact artifact, suspend interrupted rules and verify removal separately from free space. See [cleanup design](cleanup.md) and [validation](validation.md). |
+| 15 · 0.6 | Project the configured trigger and full drive separately, check uncertainty against held-out samples, and allow opt-in advance warnings without scan or execution authority. See [forecast design](forecast.md) and [validation](validation.md). |

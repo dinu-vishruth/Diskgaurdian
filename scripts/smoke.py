@@ -60,7 +60,8 @@ def smoke(root):
                 raise AssertionError("Missing session check")
             assert json.loads(fetch("api/overview"))["settings"] is None
             schema = json.loads(fetch("api/schema"))
-            assert schema["info"]["version"] == "0.5.0"
+            assert schema["info"]["version"] == "0.6.0"
+            assert "/api/forecast" in schema["paths"]
             assert "/api/plans/queue" in schema["paths"] and "/api/transfers/inspect" in schema["paths"]
             assert {"/api/index", "/api/refresh", "/api/duplicates/compare"} <= schema["paths"].keys()
             assert {"/api/searches", "/api/chat/clear", "/api/provider/test"} <= schema["paths"].keys()

@@ -1,4 +1,4 @@
-# Investigation assistant · v0.4
+# Investigation assistant
 
 ## Upgrade
 
@@ -6,7 +6,7 @@ Finish any pending transfers and reviews. Disable **Start with Windows** before 
 
 ## Ask a question
 
-Select a monitored drive and run an investigation. Open **AI assistant**. The assistant uses the available index, recent reports, stored review decisions and live free-space measurements. Asking a question never reads file contents or starts a filesystem scan.
+Select a monitored drive. Ask “When will I run out of space?” for a [local capacity forecast](forecast.md) without inference or a file scan. Run an investigation for file-related questions. Open **AI assistant**. The assistant uses the available index, recent reports, stored review decisions and live free-space measurements. Asking a question never reads file contents or starts a filesystem scan.
 
 | Start with | Then ask | What to check |
 |---|---|---|

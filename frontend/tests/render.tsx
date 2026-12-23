@@ -239,3 +239,36 @@ const uncertain=html(<CacheLog receipts={[{...receipt,status:'interrupted'}]}/>)
 assert.match(uncertain,/0 B logical removed/)
 assert.doesNotMatch(uncertain,/110 B|<script>/)
 console.log('Cache permission defaults, scope, revocation and recovery receipts passed')
+
+import {scenario, timing, type Forecast} from '../src/Forecast'
+const forecast:Forecast={
+  status:'projected',latest:now,detail:'Rate is consistent.',free:50e9,trigger:10e9,
+  anchors:11,span_days:10,daily:2e9,recent_daily:1.9e9,slow_daily:1.8e9,fast_daily:2.2e9,
+  trigger_days:20,full_days:25,checks:7,median_error:12e6,consistent:true,horizon_days:90
+}
+const forecastData={...data,settings:{...data.settings,drives:[{drive:'C',volume:d.volume,unit:'%',trigger:10,target:20,warning_days:7}],monitoring:true,notifications:true}}
+const renderForecast=(f:Forecast)=>html(<Dashboard {...props} data={forecastData}
+  d={{...d,limits:[10e9,20e9],history:{...d.history,forecast:f}}}/>)
+const chart=renderForecast(forecast)
+assert.match(chart,/Capacity forecast/)
+assert.match(chart,/≈ 20 days/)
+assert.match(chart,/≈ 25 days/)
+assert.match(chart,/Projected free space from 50 GB to 0 B/)
+assert.match(chart,/Early warning · 7 days before trigger/)
+assert.match(chart,/12 MB/)
+assert.match(chart,/What if I free up/)
+assert.doesNotMatch(chart,/NaN|Infinity/)
+for(const status of ['collecting','stale','steady','variable'] as const){
+  const waiting=renderForecast({...forecast,status,consistent:false,trigger_days:null,full_days:null})
+  assert.doesNotMatch(waiting,/Projected free space|What if I free up|Beyond 90 days/)
+}
+assert.deepEqual(scenario(forecast,100e9,'5',1),{free:55e9,trigger:22.5,full:27.5})
+assert.deepEqual(scenario(forecast,100e9,'49',-1),{free:1e9,trigger:0,full:0.5})
+for (const x of ['','-1','0','NaN','Infinity','51'])assert.equal(scenario(forecast,100e9,x,-1),undefined)
+assert.equal(timing(forecast,0.02),'Under an hour')
+assert.equal(timing(forecast,null),'Beyond 90 days')
+assert.equal(timing(forecast,0),'Already reached')
+const limits=html(<Setup data={forecastData} limits run={blank} preview={blank} finish={blank}/>)
+assert.match(limits,/Early warning \(days before trigger\)/)
+assert.match(limits,/placeholder="Off" value="7"/)
+console.log('Forecast evidence, sparse histories, scenarios and per-drive warning settings passed')

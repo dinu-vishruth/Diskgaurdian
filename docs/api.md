@@ -7,7 +7,8 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 | Method and path | Request and response |
 |---|---|
 | GET /api/overview | Current disks, matching volume IDs, byte capacities, user limits, state, aggregate history, six recent reports per connected monitored volume, job, preferences, defaults, pending count and credential presence |
-| POST /api/settings | Complete Settings document. Supply one or more entries with drive letter, volume, unit, trigger and target. Destination requires its current volume ID. Changes are validated before saving. |
+| GET /api/forecast | Supply `drive` for a connected monitored volume. Returns the same typed forecast as `history.forecast` in Overview. No sample is added. |
+| POST /api/settings | Complete Settings document. Supply one or more entries with drive letter, volume, unit, trigger and target. Optional `warning_days` per drive accepts an integer from 1 to 90 or null for off. Destination requires its current volume ID. Changes are validated before saving. |
 | POST /api/investigate | Selected drive. Returns 202 when the worker starts. Poll overview for job progress and reports. |
 | POST /api/cancel | Signal cancellation of the current metadata scan, folder refresh, duplicate comparison or cache checks before removal |
 | GET /api/index | Supply drive and the latest report ID as report. Returns indexed file count, logical bytes, category totals, application evidence, unassigned bytes and candidate groups for the current cycle. |
@@ -44,6 +45,12 @@ POST bodies are JSON objects up to 65,536 bytes. Send an empty object for comman
 Maintenance never accepts a path, pattern or hash from the caller. Treat only a receipt with `status` equal to `verified` as a confirmed removal. A rule response indicates permission only. On connection loss check History before requesting another preview. See [cleanup semantics](cleanup.md).
 
 Recovery plan preview IDs are single use. They expire after ten minutes and can be evicted sooner. Request a new preview after any queue error. The server accepts no client-supplied paths, byte amounts or permissions in a preview or queue request. Each reviewed move still needs its own authenticated decision. The UI sends a sequence of decisions for a confirmed batch and stops if an item does not verify. See [recovery semantics](recovery.md).
+
+## Forecast fields
+
+`status` is one of `collecting`, `stale`, `steady`, `variable` and `projected`. Use `detail` to explain missing or tentative values. `free` is live and `latest` is the most recent comparable sample time. `daily`, `recent_daily`, `slow_daily` and `fast_daily` are bytes consumed per day. `checks` and `median_error` describe earlier one-day estimates. `consistent` indicates sufficient trend evidence for a warning. It grants no authority.
+
+`trigger_days` and `full_days` are zero for conditions already observed. A null value means beyond the 90-day horizon for a projected trend and unavailable for other statuses. The historical `days` field mirrors `trigger_days`. The outer `history.daily` is the net rate over retained history. See [method and bounds](forecast.md).
 
 ## Read-only example
 

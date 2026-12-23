@@ -35,7 +35,9 @@ function App() {
     const id = setInterval(poll, data?.job || data?.transfer || work ? 1200 : 12000);
     return () => clearInterval(id);
   }, [data?.job?.drive, data?.transfer?.id, work, quit]);
-  function nav(p: Page) {
+  const [showLimits,openLimits]=useState(false);
+  function nav(p: Page, section?: 'limits') {
+    openLimits(section==='limits');
     error('');
     success('');
     to(p);
@@ -171,7 +173,7 @@ function App() {
         <button onClick={() => run(() => api('cancel', {}))}>Cancel</button>
       </div>}
       {data.error && <div className="notice error">Investigation issue · {data.error}. Review History for details.</div>}
-      {view ? <Setup key={String(!!s)} data={data} run={run} preview={() => {
+      {view ? <Setup limits={showLimits} key={String(!!s)} data={data} run={run} preview={() => {
           skip(true);
           nav('Overview');
         }} finish={() => {

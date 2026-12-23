@@ -73,6 +73,8 @@ class Monitor:
     low: bool = False
     investigated: float = 0
     notified: float = 0
+    forecast_notified: float = 0
+    warned: bool = False
     maintenance: float = 0
     daily: str = ""
 
@@ -88,6 +90,8 @@ class Monitor:
         low, high = w.limits(d.total)
         was = self.low
         self.low = d.free < high if was else d.free <= low
+        if self.low:
+            self.warned = False
         self.change(
             S.AWAITING_APPROVAL
             if pending

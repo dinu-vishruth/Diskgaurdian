@@ -221,7 +221,7 @@ class Guardian:
                 data["complete"] = data["complete"] and not cursor and not direct
                 if direct:
                     data.update(folder=str(direct), remaining=len(cursor or []))
-                history_data = history(self.store, v, w.limits(d.total)[0])
+                history_data = history(self.store, v, w.limits(d.total)[0], disk=d)
                 agent = Investigation(
                     self.store,
                     s,
@@ -313,6 +313,49 @@ class Guardian:
             self.lock.release()
             raise
 
+    def forecast_notice(self, s, w, m, forecast, clock):
+        lead = w.warning_days
+        if not lead or m.low:
+            return
+        days = forecast["trigger_days"]
+        # Require a clear recovery in the outlook before sending a second advance warning.
+        if forecast["status"] == "steady" or (
+            forecast["consistent"] and (days is None or days > lead * 1.25)
+        ):
+            if m.warned:
+                m.warned = False
+                self.store.persist(w.volume, m)
+            return
+        now = time.time()
+        if (
+            m.warned
+            or not forecast["consistent"]
+            or days is None
+            or not 0 < days <= lead
+            or not s.notifications
+            or quiet(s, clock)
+            or now - max(m.forecast_notified, m.notified) < s.notify_minutes * 60
+        ):
+            return
+        m.warned = True
+        m.forecast_notified = now
+        label = f"Free space may reach your trigger within {lead} {'day' if lead == 1 else 'days'}."
+        with self.store.tx():
+            self.store.persist(w.volume, m)
+            self.store.event(
+                "notification",
+                drive=w.drive,
+                message=label,
+                kind_detail="forecast",
+                days=round(days, 2),
+                daily=forecast["daily"],
+                anchors=forecast["anchors"],
+                trigger=forecast["trigger"],
+                free=forecast["free"],
+            )
+        if self.notify and s.tray:
+            self.notify(f"{w.drive}: {label} See Overview.")
+
     def tick(self):
         with self.gate():
             s = self.store.settings()
@@ -334,7 +377,7 @@ class Guardian:
                 m = self.store.monitor(w.volume)
                 if m.state == S.ERROR:
                     continue
-                h = history(self.store, w.volume, w.limits(disks[w.drive].total)[0])
+                h = history(self.store, w.volume, w.limits(disks[w.drive].total)[0], disk=disks[w.drive])
                 if (
                     (m.low or h["sudden"])
                     and s.notifications
@@ -347,6 +390,8 @@ class Guardian:
                     self.store.persist(w.volume, m)
                     if self.notify and s.tray:
                         self.notify(f"{w.drive}: {label}. Open DiskGuardian AI for details.")
+                if not h["sudden"]:
+                    self.forecast_notice(s, w, m, h["forecast"], clock)
                 if self.stop.is_set() or battery and not battery.power_plugged:
                     continue
                 reason = (
@@ -409,7 +454,7 @@ class Guardian:
                     info.update(
                         state=self.store.monitor(w.volume).state,
                         limits=limits,
-                        history=history(self.store, w.volume, limits[0]),
+                        history=history(self.store, w.volume, limits[0], disk=d),
                         reports=self.store.reports(w.volume, 6),
                     )
                 except ValueError:

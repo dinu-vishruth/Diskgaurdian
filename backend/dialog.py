@@ -49,6 +49,7 @@ class Criteria(Strict):
         "applications",
         "prevent",
         "growth",
+        "forecast",
         "largest",
         "investigate",
     ]
@@ -136,6 +137,8 @@ TOP = re.compile(r"\b(?:top|first|show|largest)\s+(\d{1,3})\b")
 def interpret(text, prior):
     question = text.casefold()
     intent = intent_for(question)[0]
+    if intent == "forecast":
+        return Criteria(intent="forecast"), (), False
     period = PERIOD.search(question)
     count = TOP.search(question)
     ordinal = ORDINAL.search(question) if not count else None
@@ -217,6 +220,9 @@ def recommendation(criteria, evidence, report):
     elif intent == "explain":
         page = "History"
         advice = "Check earlier transfers and the recovery options for verified moves."
+    elif intent == "forecast":
+        page = "Overview"
+        advice = "Check the forecast range and model a change in free space. Only recorded capacity checks inform the trend."
     elif not report:
         page = "Overview"
         advice = "Run a metadata investigation to collect evidence on this drive."
@@ -358,7 +364,9 @@ class Conversation:
                     (x.path, group.size) for group in index.groups for x in group.files
                 ],
             )
-        if ids:
+        if criteria.intent == "forecast":
+            items = []
+        elif ids:
             items = [self.store.item(v, k) for k in ids]
             report.pop("duplicate_candidates", None)
             report.update(summarize(items))
@@ -374,7 +382,7 @@ class Conversation:
         else:
             items = self.store.items(v)
         agent = Investigation(
-            self.store, s, w, d, history(self.store, v, w.limits(d.total)[0]), report, items
+            self.store, s, w, d, history(self.store, v, w.limits(d.total)[0], disk=d), report, items
         )
         result = agent.ask(request.text or "", criteria=criteria, scoped=bool(ids))
         evidence = result["evidence"]

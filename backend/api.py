@@ -12,10 +12,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, SecretStr
 
+from .analysis import history
 from .config import Key, Settings, Strict
 from .database import decode, uid
 from .dialog import Answer, Ask, EditSearch, SavedSearch, SaveSearch
 from .duplicates import CompareRequest, Comparison, compare_pair
+from .forecast import Forecast
 from .insights import Insights, insights
 from .maintenance import CacheDecision, CleanupState, InspectCache, Preview, Receipt, Rule
 from .planner import Plan, PreviewRequest, QueueRequest, QueueResult
@@ -64,7 +66,7 @@ def error(status, message):
 
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.5.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.6.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
@@ -120,6 +122,12 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     @app.get("/api/overview")
     def overview():
         return g.overview()
+
+    @app.get("/api/forecast")
+    def forecast(drive: Key) -> Forecast:
+        _, watch, disk = g.watch(drive)
+        data = history(store, watch.volume, watch.limits(disk.total)[0], disk=disk)
+        return Forecast.model_validate(data["forecast"])
 
     @app.post("/api/settings")
     def configure(s: Settings):

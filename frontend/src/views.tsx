@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Outlook, timing } from './Forecast';
 import { CacheLog, type Receipt } from './Cleanup';
 import { Applications, Duplicates, type Insights } from './Insights';
 import { FinalReview, TransferReview } from './Recovery';
@@ -107,6 +108,7 @@ export function Dashboard({
   nav
 }: Props) {
   const h = d?.history,
+    f = h?.forecast,
     r = d?.reports[0];
   return <>
   {!data.settings && <div className="notice">
@@ -134,13 +136,17 @@ export function Dashboard({
       <Chart d={d} />
       <section className="card insights">
         <h3>Storage outlook</h3>
-        <small>Net consumption per day</small>
+        <small>Net consumption per day · retained history</small>
         <strong>
           {h?.daily != null ? bytes(h.daily) : 'Collecting data'}
         </strong>
         <small>Estimated time to trigger</small>
         <strong>
-          {d.free <= d.limits[0] ? 'At threshold' : h?.days != null ? h.days + ' days' : h?.daily != null ? 'No net growth' : 'Insufficient history'}
+          {d.free <= d.limits[0] ? 'At or below trigger' : f ? timing(f,f.trigger_days) : 'Insufficient history'}
+        </strong>
+        <small>Estimated time to full</small>
+        <strong>
+          {d.free===0?'Full':f?timing(f,f.full_days):'Insufficient history'}
         </strong>
         <small>Potentially movable · before review</small>
         <strong>
@@ -148,6 +154,9 @@ export function Dashboard({
         </strong>
       </section>
     </div>
+    <Outlook key={d.volume} disk={d} nav={nav}
+      warning={data.settings?.drives.find(w=>w.volume===d.volume)?.warning_days}
+      paused={!data.settings?.monitoring||!data.settings?.notifications}/>
     <div className="grid overview">
       <section className="card">
         <div className="row between">

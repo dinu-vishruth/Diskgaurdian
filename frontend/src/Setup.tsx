@@ -3,11 +3,13 @@ import { ArrowRight, ArrowLeft, Check, ShieldCheck, HardDrive, LockKeyhole, Cloc
 import { Art, api, bytes, DriveCard, Overview, Run, Settings, Watch } from './shared';
 const sections = ['Drives', 'Free space', 'Monitoring', 'Protection', 'AI & privacy'];
 export function Setup({
+  limits=false,
   data,
   finish,
   run,
   preview
 }: {
+  limits?: boolean;
   data: Overview;
   finish: () => void;
   run: Run;
@@ -15,7 +17,7 @@ export function Setup({
 }) {
   const fresh = !data.settings;
   const [draft, set] = useState<Settings>(data.settings || data.defaults);
-  const [step, go] = useState(0);
+  const [step, go] = useState(limits && !fresh ? 1 : 0);
   const [models, setModels] = useState<string[] | null>(null);
   const [secret, key] = useState('');
   const update = (change: Partial<Settings>) => set({
@@ -32,6 +34,7 @@ export function Setup({
   const errors = draft.drives.map(w => {
     const d = get(w.drive);
     const max = w.unit === '%' ? 100 : (d?.total ?? Infinity) / 1e9;
+    if (w.warning_days != null && (!Number.isInteger(w.warning_days) || w.warning_days < 1 || w.warning_days > 90)) return 'Enter a whole number of warning days from 1 to 90 or leave it blank.';
     return !w.trigger || !w.target ? 'Enter both values.' : Number(w.trigger) <= 0 || Number(w.target) <= Number(w.trigger) || Number(w.target) > max ? 'Target must be higher than the trigger and within capacity.' : '';
   });
   const valid = draft.drives.length > 0 && errors.every(e => !e);
@@ -137,6 +140,11 @@ export function Setup({
             {data.disks.filter(d => d.drive !== w.drive).map(d => <option value={d.drive} key={d.drive}>{d.drive}: · {bytes(d.free)} free</option>)}
           </select></label>
       </div>
+      <label>Early warning (days before trigger)
+        <input type="number" min="1" max="90" step="1" value={w.warning_days ?? ''} placeholder="Off"
+          onChange={e=>patch(w,{warning_days:e.target.value===''?null:e.target.valueAsNumber})}/>
+        <small>Optional · 1–90 whole days. Leave blank to disable. Requires background monitoring, notifications and a consistent forecast. An early warning never starts a scan or cleanup.</small>
+      </label>
       {errors[i] && <small className="warn">
         {errors[i]}
       </small>}
@@ -150,7 +158,7 @@ export function Setup({
       {toggle('startup', 'Start with Windows')}
       {toggle('tray', 'Show system tray icon', 'Changes take effect after relaunch.')}
       {toggle('battery_saver', 'Pause automatic scans on battery')}
-      {toggle('notifications', 'Low storage and sudden growth alerts')}
+      {toggle('notifications', 'Low storage, sudden growth and configured early warnings')}
       <div className="grid fields">
         {field('interval', 'Check every (min)')}
         {field('cooldown', 'Scan cooldown (min)')}

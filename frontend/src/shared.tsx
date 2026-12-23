@@ -1,3 +1,4 @@
+import type { Forecast } from './Forecast';
 import { HardDrive, Check } from 'lucide-react';
 export type Totals = Record<string, number>;
 export type Watch = {
@@ -6,6 +7,7 @@ export type Watch = {
   unit: 'GB' | '%';
   trigger: number | string;
   target: number | string;
+  warning_days?: number | null;
   destination: string | null;
   destination_volume: string | null;
 };
@@ -56,6 +58,7 @@ export type Disk = {
       free: number;
     }[];
     changes: Totals;
+    forecast?: Forecast;
     days: number | null;
     daily: number | null;
     sudden: boolean;
@@ -113,7 +116,7 @@ export type Proposal = {
   verified_logical?: number;
 };
 export type Page = 'Overview' | 'Storage explorer' | 'Recovery planner' | 'AI assistant' | 'Approvals' | 'Cleanup' | 'History' | 'Settings';
-export type Nav = (page: Page) => void;
+export type Nav = (page: Page, section?: 'limits') => void;
 export type Run = (fn: () => Promise<unknown>) => void;
 export function bytes(n: number): string {
   if (!Number.isFinite(n)) return '—';
