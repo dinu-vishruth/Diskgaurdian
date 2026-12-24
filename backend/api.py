@@ -1,14 +1,12 @@
 from __future__ import annotations
 
 import os
-import secrets
 import time
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import Field, SecretStr
 
@@ -20,6 +18,7 @@ from .dialog import Answer, Ask, EditSearch, SavedSearch, SaveSearch
 from .duplicates import CompareRequest, Comparison, compare_pair
 from .folders import FilePage, FileQuery, FolderRequest, FolderView, browse
 from .forecast import Forecast
+from .http_guard import HEADERS, error, reject
 from .insights import Insights, insights
 from .maintenance import CacheDecision, CleanupState, InspectCache, Preview, Receipt, Rule
 from .partials import PartialDecision, PartialPreview, PartialReceipt, ReviewPartial
@@ -63,51 +62,26 @@ class Note(Strict):
     body: str = Field(max_length=500)
 
 
-def error(status, message):
-    return JSONResponse({"detail": message}, status_code=status)
-
-
 def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
     app = FastAPI(
-        title="DiskGuardian AI", version="0.9.0", docs_url=None, redoc_url=None, openapi_url=None
+        title="DiskGuardian AI", version="0.10.0", docs_url=None, redoc_url=None, openapi_url=None
     )
     store = g.store
     host = f"127.0.0.1:{port}"
 
     @app.middleware("http")
     async def secure(request: Request, call_next):
-        h = request.headers
-        if (
-            h.get("host") != host
-            or h.get("origin", "http://" + host) != "http://" + host
-            or h.get("sec-fetch-site", "none") not in ("same-origin", "none")
-        ):
-            return error(403, "Local requests only")
-        if request.url.path.startswith("/api"):
-            if not secrets.compare_digest(h.get("x-guardian", "").encode(), token.encode()):
-                return error(403, "Reopen DiskGuardian from its launcher")
-            if request.method != "GET" and (
-                "transfer-encoding" in h
-                or len(h.get("content-length", "")) > 6
-                or h.get("content-type", "").split(";")[0] != "application/json"
-                or not h.get("content-length", "").isdecimal()
-                or int(h["content-length"]) > 65536
-            ):
-                return error(400, "Expected a small JSON request")
-        response = await call_next(request)
-        response.headers.update(
-            {
-                "Cache-Control": "no-store",
-                "Referrer-Policy": "no-referrer",
-                "X-Content-Type-Options": "nosniff",
-                "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; style-src 'self' 'unsafe-inline'; form-action 'none'",
-            }
-        )
+        response = await reject(request, host, token)
+        if response is None:
+            response = await call_next(request)
+        response.headers.update(HEADERS)
         return response
 
     @app.exception_handler(RequestValidationError)
     async def invalid(_, exc):
         detail = exc.errors()[0]
+        if detail["type"] == "extra_forbidden":
+            return error(422, "Unexpected field")
         return error(422, " / ".join(map(str, detail["loc"][1:])) + " " + detail["msg"])
 
     @app.exception_handler(ValueError)
@@ -136,7 +110,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
         return g.background.status()
 
     @app.post("/api/background/check")
-    def check_capacity() -> BackgroundStatus:
+    def check_capacity(_body: Strict) -> BackgroundStatus:
         g.background.check()
         return g.background.status()
 
@@ -162,7 +136,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
         return {"started": True}
 
     @app.post("/api/cancel")
-    def cancel():
+    def cancel(_body: Strict):
         g.cancel.set()
         return {"requested": True}
 
@@ -216,7 +190,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
             return g.chat.ask(body)
 
     @app.post("/api/chat/clear")
-    def clear_chat():
+    def clear_chat(_body: Strict):
         with g.gate():
             g.chat.clear()
             return {"cleared": True}
@@ -373,7 +347,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
             return {"id": key}
 
     @app.post("/api/forget")
-    def forget():
+    def forget(_body: Strict):
         with g.gate():
             if not store.settings():
                 raise ValueError("Finish setup first")
@@ -389,7 +363,7 @@ def create_app(g: Guardian, token: str, port: int, web=None, shutdown=None):
         return app.openapi()
 
     @app.post("/api/quit")
-    def quit_app():
+    def quit_app(_body: Strict):
         if g.lock.locked():
             raise Busy()
         if shutdown:

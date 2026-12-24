@@ -76,20 +76,41 @@ def _history(store, v, threshold, now, disk):
         return empty()
     last = latest[0]
     end = last["at"]
-    # A resized volume starts a new series, even if an earlier size subsequently returns.
-    mismatch = store.rows(
-        "SELECT at FROM samples WHERE volume=? AND at<=? AND (total!=? OR free<0 OR free>total) ORDER BY at DESC LIMIT 1",
-        v,
-        end,
-        last["total"],
-    )
-    start = math.nextafter(mismatch[0]["at"], math.inf) if mismatch else 0
-    count = store.rows(
-        "SELECT count(*) AS n FROM samples WHERE volume=? AND at BETWEEN ? AND ?", v, start, end
-    )[0]["n"]
-    if not count:
-        return empty()
-    first = store.rows(following, v, start, end)[0]
+    # Keep only the expensive sample range and chart. Never cache current capacity or predictions.
+    revision = (store.db.total_changes, store.db.execute("PRAGMA data_version").fetchone()[0])
+    key = (end, last["total"], revision)
+    cached = None if store.db.in_transaction else store.series.get(v)
+    if cached and cached[0] == key:
+        _, start, count, first, chart = cached
+    else:
+        # A resized volume starts a new series, even if a previous size returns.
+        mismatch = store.rows(
+            "SELECT at FROM samples WHERE volume=? AND at<=? AND (total!=? OR free<0 OR free>total) ORDER BY at DESC LIMIT 1",
+            v,
+            end,
+            last["total"],
+        )
+        start = math.nextafter(mismatch[0]["at"], math.inf) if mismatch else 0
+        count = store.rows(
+            "SELECT count(*) AS n FROM samples WHERE volume=? AND at BETWEEN ? AND ?", v, start, end
+        )[0]["n"]
+        if not count:
+            return empty()
+        first = store.rows(following, v, start, end)[0]
+        if count <= 240:
+            chart = store.rows(select + " ORDER BY at,rowid", v, start, end)
+        else:
+            chart = [first]
+            for i in range(1, 239):
+                target = first["at"] + (end - first["at"]) * i / 239
+                point = store.rows(following, v, target, end)[0]
+                if point["at"] != chart[-1]["at"]:
+                    chart.append(point)
+            chart.append(last)
+        if not store.db.in_transaction:
+            if v not in store.series and len(store.series) >= 26:
+                store.series.pop(next(iter(store.series)))
+            store.series[v] = (key, start, count, first, chart)
 
     def nearest(at, tolerance):
         before = store.rows(prior, v, max(start, at - tolerance), at)
@@ -130,17 +151,8 @@ def _history(store, v, threshold, now, disk):
         mad = statistics.median(abs(x - median) for x in base)
         sudden = rates[-1] > max(0, median + 6 * mad, 3 * median)
 
-    if count <= 240:
-        chart = store.rows(select + " ORDER BY at,rowid", v, start, end)
-    else:
-        chart = [first]
-        for i in range(1, 239):
-            point = store.rows(following, v, first["at"] + span * i / 239, end)[0]
-            if point["at"] != chart[-1]["at"]:
-                chart.append(point)
-        chart.append(last)
     return dict(
-        points=list({p["at"]: p for p in chart}.values()),
+        points=list({p["at"]: p.copy() for p in chart}.values()),
         changes=changes,
         daily=daily,
         days=forecast.trigger_days,

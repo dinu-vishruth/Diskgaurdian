@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import time
+import tomllib
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -14,6 +15,11 @@ from backend.providers import dpapi
 
 def smoke(root):
     exe = root / "runtime" / "python.exe"
+    project = Path(__file__).resolve().parents[1] / "pyproject.toml"
+    version = tomllib.loads(project.read_text(encoding="utf-8"))["project"]["version"]
+    if exe.is_file():
+        info = json.loads((root / "build-info.json").read_text(encoding="utf-8"))
+        assert info["version"] == version
     with tempfile.TemporaryDirectory() as folder:
         cmd = [
             str(exe if exe.is_file() else sys.executable),
@@ -38,36 +44,43 @@ def smoke(root):
             http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
             def fetch(path, body=None, key=token):
-                return http.open(
+                with http.open(
                     urllib.request.Request(
                         base + path,
                         data=body,
                         headers={"X-Guardian": key, "Content-Type": "application/json"},
                     ),
                     timeout=4,
-                ).read()
+                ) as response:
+                    return response.read()
+
+            def rejected(path, status, body=None, key=token):
+                try:
+                    fetch(path, body, key)
+                except urllib.error.HTTPError as exc:
+                    with exc:
+                        assert exc.code == status and exc.headers["Cache-Control"] == "no-store"
+                        assert json.loads(exc.read())["detail"]
+                else:
+                    raise AssertionError("Unexpected request accepted")
 
             assert (
                 b"DiskGuardian" in fetch("")
                 and len(fetch("app.js")) > 10000
                 and b".card" in fetch("app.css")
             )
-            try:
-                fetch("api/overview", key="missing")
-            except urllib.error.HTTPError as e:
-                assert e.code == 403
-            else:
-                raise AssertionError("Missing session check")
+            rejected("api/overview", 403, key="missing")
             assert json.loads(fetch("api/overview"))["settings"] is None
+            for path, body, status in [
+                ("api/quit", b'{"extra":true}', 422),
+                ("api/forget", b'{"confirm":false,"confirm":true}', 400),
+                ("test.mjs", None, 404),
+            ]:
+                rejected(path, status, body)
             background = json.loads(fetch("api/background"))
             assert background["mode"] == "preview" and not background["alerts"]
             assert background["tray"] == "unavailable"
-            try:
-                fetch("api/background/check", b"{}")
-            except urllib.error.HTTPError as e:
-                assert e.code == 409
-            else:
-                raise AssertionError("Unconfigured profile accepted a check")
+            rejected("api/background/check", 409, b"{}")
             schema = json.loads(fetch("api/schema"))
             assert {
                 "/api/background",
@@ -75,7 +88,7 @@ def smoke(root):
                 "/api/background/read",
                 "/api/background/pause",
             } <= schema["paths"].keys()
-            assert schema["info"]["version"] == "0.9.0"
+            assert schema["info"]["version"] == version
             assert "/api/forecast" in schema["paths"]
             assert {"/api/transfers/partial/preview", "/api/transfers/partial/decide"} <= schema[
                 "paths"
@@ -100,7 +113,7 @@ def smoke(root):
                 == 0
             )
             assert json.loads(fetch("api/quit", b"{}"))["stopping"]
-            assert proc.wait(10) == 0
+            assert proc.wait(10) == 0 and not session.exists()
             print("Passed static bundle, session gate, preview, single-instance and shutdown checks")
         finally:
             if proc.poll() is None:

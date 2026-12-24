@@ -2,7 +2,7 @@
 
 The packaged UI and API share a random `http://127.0.0.1` port. The launcher provides a fresh session key through the URL fragment. The frontend removes the fragment, uses tab session storage and supplies `X-Guardian` on each API request. No cookies or unauthenticated management routes are available. Do not embed the key in URLs or files. Use the same origin. The [OpenAPI snapshot](openapi.json) lists request models and field bounds. Live schema access is authenticated.
 
-POST bodies are JSON objects up to 65,536 bytes. Send an empty object for commands without arguments. Standard errors include 400 for framing, 403 for missing authorization or invalid browser origin, 409 for busy, stale or unavailable operations and 422 for schema failures. Inspect the returned operation status even on HTTP 200. A failed transfer is recorded as a decision result.
+POST bodies are UTF-8 JSON objects up to 65,536 bytes with unique keys, finite numbers and a maximum nesting depth of 32. Use JSON booleans for settings. Repeated query keys and ambiguous session headers are rejected. Send an empty object for commands without arguments. Standard errors include 400 for framing, 403 for missing authorization or invalid browser origin, 409 for busy, stale or unavailable operations and 422 for schema failures. Inspect the returned operation status even on HTTP 200. A failed transfer is recorded as a decision result.
 
 | Method and path | Request and response |
 |---|---|

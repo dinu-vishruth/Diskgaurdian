@@ -89,6 +89,9 @@ def main():
                 g.notify = tray.notify
 
             def shutdown():
+                # Stop scheduling as soon as the idle application accepts a quit request.
+                g.stop.set()
+                g.wake.set()
                 server.should_exit = True
 
             app = create_app(g, token, port, web, shutdown)

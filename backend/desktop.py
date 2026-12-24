@@ -14,7 +14,7 @@ from .background import Pause
 def set_startup(enabled):
     exe = Path(sys.executable).with_name("pythonw.exe")
     script = Path(__file__).resolve().parents[1] / "launch.py"
-    cmd = subprocess.list2cmdline([str(exe), "-I", str(script), "--background"])
+    cmd = subprocess.list2cmdline([str(exe), "-I", "-B", str(script), "--background"])
     if enabled and (not exe.is_file() or not script.is_file() or len(cmd) > 260):
         raise ValueError("Choose a shorter installation path with pythonw.exe")
     with winreg.CreateKeyEx(

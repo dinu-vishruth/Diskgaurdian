@@ -2,9 +2,13 @@
 
 A local Windows storage investigator with a React dashboard, SQLite history, bounded diagnostic tools and individually reviewed NTFS transfers. The app works offline. You supply every drive’s trigger and recovery target.
 
-**Release status — 0.9.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
+**Release status — 0.10.0 preview for Windows x64.** This build exercises native file operations. Back up important data and start with a synthetic copy. The [validation record](docs/validation.md) identifies outstanding desktop, hardware and model tests.
 
-## New in 0.9.0
+## New in 0.10.0
+
+The [Windows release process](docs/release.md) checks source inputs, package file integrity, dependency versions, and the extracted application. The preview reports differences from the Python lockfile. Run **Verify installation.cmd** inside a trusted extracted copy to check for changed files. Local API requests now require unambiguous JSON objects. Repeated dashboard refreshes reuse the sampled history chart and still calculate forecasts with current free space.
+
+## Background controls introduced in 0.9.0
 
 Open the [background monitoring panel](docs/background.md) from the status button or bell. Record a capacity-only check, see the next deadline, pause automatic investigations and maintenance, or mute alerts separately. The tray menu offers one-hour pauses. The notification inbox shows recorded evidence and Windows submission status.
 
@@ -46,8 +50,8 @@ See [the recovery workflow](docs/recovery.md) for planning, limits, cancellation
 
 ## Start from the portable build
 
-1. Extract all of `dist/DiskGuardian-AI-Windows-x64.zip` to a short, private local path, for example a directory under your Windows user profile. Keep the runtime and UI together.
-2. Open **DiskGuardian AI.cmd** as a normal user. **Console.cmd** displays startup diagnostics. No separate Python, Node, model server or administrator rights are needed for the packaged build.
+1. [Check the archive checksum](docs/release.md) against a trusted copy. Extract all of `dist/DiskGuardian-AI-Windows-x64.zip` to a short, private local path, for example a directory under your Windows user profile. Keep the runtime and UI together.
+2. Run **Verify installation.cmd** and confirm success. Open **DiskGuardian AI.cmd** as a normal user. **Console.cmd** displays startup diagnostics. No separate Python, Node, model server or administrator rights are needed for the packaged build.
 3. Choose drives. Set a trigger and a larger recovery target per drive. Review scheduling, protection, automatic index maintenance and privacy. Use **Preview dashboard** to defer setup.
 4. Select **Run investigation** for a bounded metadata pass. Open **Storage explorer** for individual files or **Recovery planner** for a target-based selection. **Approvals** is the only dashboard route to execute personal file transfers.
 5. Close the tab to leave the local process running. Reopen the launcher or click the tray icon to return. **Quit application** stops the process.

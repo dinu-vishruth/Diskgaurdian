@@ -1,6 +1,7 @@
 """Repeatable synthetic evaluation. No live volume discovery or model requests."""
 
 import json
+import statistics
 import tempfile
 import threading
 import time
@@ -146,7 +147,15 @@ def evaluate(base):
     ms = (time.perf_counter() - start) * 1000
     assert h["count"] == 150000 and len(h["points"]) <= 240
     assert h["forecast"]["anchors"] == 31 and h["days"] == 50
+    refresh = []
+    for _ in range(10):
+        start = time.perf_counter()
+        repeated = history(db, "series", 28000000, end)
+        refresh.append((time.perf_counter() - start) * 1000)
+        assert repeated == h
     report.update(
+        forecast_refresh_median_ms=round(statistics.median(refresh), 3),
+        forecast_refresh_trials=len(refresh),
         forecast_samples=h["count"],
         forecast_ms=round(ms, 2),
         forecast_days_error=abs(h["days"] - 50),
@@ -157,5 +166,7 @@ def evaluate(base):
 
 
 if __name__ == "__main__":
+    if not __debug__:
+        raise RuntimeError("Evaluation requires Python assertions")
     with tempfile.TemporaryDirectory() as folder:
         print(json.dumps(evaluate(Path(folder)), indent=2))

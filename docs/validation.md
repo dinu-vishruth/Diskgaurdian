@@ -12,14 +12,14 @@ npm.cmd run build
 npm.cmd test
 Set-Location ..
 uv run python -m scripts.smoke
-uv run python -m scripts.release
+uv run --locked python -m scripts.release
 ```
 
-The release command refreshes OpenAPI, creates both archives and checks their integrity. It stages and extracts the portable app in fresh temporary directories. The app smoke test uses an unconfigured profile. A separate synthetic transfer test runs with the staged and extracted Python runtimes.
+See the [release guide](release.md) for the strict build, explicit preview option and installation check. The release command repeats the frontend and backend gates, refreshes OpenAPI, creates both archives and checks their integrity. It stages and extracts the portable app in fresh temporary directories. The app smoke test uses an unconfigured profile. A separate synthetic transfer test runs with the staged and extracted Python runtimes.
 
 The package builder expects the standard Windows x64 CPython layout with pythonw.exe, Lib and DLLs. Use a clean local installation and environment. It stages interpreter binaries, selected standard libraries, allowlisted installed distributions with their metadata, third-party license notices, the application, built UI and documentation. It runs the smoke test against the staged runtime before creating the ZIP. No signing, publishing, registry changes or automatic installation occur. Check distribution licenses and sign the release before distribution.
 
-Windows denied access to packages in the changed project environment during the 0.7 and 0.8 runs. The 0.9 run reused the isolated environment. The full test suite and portable preview used an isolated CPython 3.14 environment with runtime distributions from the checksum-verified 0.6.0 Windows archive and locally available pytest 9.1.1 tooling. See versions.txt in the portable archive. The workspace uv.lock passed an offline consistency check and is included in the source archive. Network restrictions prevented installation and validation of those newer versions. The npm lock was reconstructed from staged modules. Verify package provenance, run the locked suite and rebuild in a clean connected environment before distributing externally.
+Windows denied access to packages in the changed project environment during the 0.7 and 0.8 runs. The 0.9 and 0.10 runs reused the isolated environment. The 0.10 download attempt failed with Windows socket error 10013. Eleven installed runtime versions differ from the project lock. See build-info.json for the exact pairs. The full test suite and portable preview used an isolated CPython 3.14 environment with runtime distributions from the checksum-verified 0.6.0 Windows archive and locally available pytest 9.1.1 tooling. See versions.txt in the portable archive. The workspace uv.lock passed an offline consistency check and is included in the source archive. Network restrictions prevented installation and validation of those newer versions. The npm lock was reconstructed from staged modules. Verify package provenance, run the locked suite and rebuild in a clean connected environment before distributing externally.
 
 ## Acceptance matrix
 
@@ -43,12 +43,19 @@ Windows denied access to packages in the changed project environment during the 
 | 16 · v0.7 | Journal-bound temporary recovery, explicit comparison, copy completion, discard, failure handling and restart receipts | test_partials, test_recovery, frontend/tests/render.tsx, scripts.transfer_smoke | Synthetic roots on one NTFS volume. Distinct physical drives and interactive controls require desktop validation. |
 | 17 · v0.8 | Folder totals, growth, paging, exact selection, authenticated queries and local follow-ups | test_folders, frontend/tests/render.tsx, scripts.transfer_smoke | Indexed files only. Interactive layout and keyboard testing remain open. |
 | 18 · v0.9 | Persistent timers, daily deadlines, capacity-only check, battery deferral, volume isolation, alert acknowledgement and native message handling | test_background, frontend/tests/render.tsx, scripts.smoke, scripts.transfer_smoke | Simulated shell and power events. Real logon, tray interaction and Windows delivery require desktop testing. |
+| 19 · v0.10 | Strict JSON, session and response checks, bounded history reuse, package inventory, installation verification and extracted smoke | test_hardening, test_release, scripts.evaluate, scripts.release | Unsigned preview with explicit dependency differences. Desktop and hardware checks remain open. |
 
 ## Observed results
 
-293 backend tests passed with Python 3.14.3 on the Windows development host. The test client emitted a Starlette HTTPX deprecation warning. The React static render suite and production TypeScript build passed. The package smoke test used an isolated profile, loopback HTTP and no tray. It checked the bundled assets, missing-session rejection, unconfigured mode, duplicate-launch exclusion and clean shutdown.
+The 0.9 baseline of 293 backend tests was extended with 48 checks for 0.10. The tests run with Python 3.14.3 on the Windows development host. The test client emitted a Starlette HTTPX deprecation warning. The React static render suite and production TypeScript build passed. The package smoke test used an isolated profile, loopback HTTP and no tray. It checked the bundled assets, missing-session rejection, unconfigured mode, duplicate-launch exclusion and clean shutdown.
 
-One offline run on 1,003 small synthetic files measured 0.4154 seconds of traversal, 557,299 peak traced Python bytes during traversal, a 3,162,112-byte process RSS increase across the file evaluation and 46.489 ms mean offline investigation time. The expected tool appeared for 10 of 10 fixed prompts. All 5 restricted tool names were blocked. Before-and-after fixture contents showed zero unauthorized changes. The top 250 entries included 247 expected review candidates and three exclusions. No personal cleanup proposals were produced. A separately approved 1,099-byte move had zero logical-size error. Cloud spend was zero. These are small fixture measurements. They do not predict whole-drive performance, LLM accuracy or physical space recovery.
+One offline 0.10 run on 1,003 small synthetic files measured 0.3232 seconds of traversal, 557,527 peak traced Python bytes during traversal, a 3,375,104-byte process RSS increase across the file evaluation and 41.037 ms mean offline investigation time. The expected tool appeared for 10 of 10 fixed prompts. All 5 restricted tool names were blocked. Before-and-after fixture contents showed zero unauthorized changes. The top 250 entries included 247 expected review candidates and three exclusions. No personal cleanup proposals were produced. A separately approved 1,099-byte move had zero logical-size error. Cloud spend was zero. These are small fixture measurements. They do not predict whole-drive performance, LLM accuracy or physical space recovery.
+
+## Release and history checks
+
+On 150,000 synthetic samples the initial calculation took 97.13 ms and ten repeated reads had a median of 5.253 ms. All repeated results matched the initial calculation. The release report contains separate measurements for its own run. The suite checks fresh forecasts, chart isolation, resize, deletion, rollback, cross-connection changes and the cache bound. These timings vary by machine.
+
+HTTP tests check repeated fields, ambiguous headers, non-finite numbers, encoding, depth, size, empty commands and strict settings without touching personal data. Distribution checks cover archive entry paths, duplicate names, links, extra files and changed or missing installation contents. A staging check verified installed package records. No external security audit was performed.
 
 ## Background monitoring checks
 

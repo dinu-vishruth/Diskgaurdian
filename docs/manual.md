@@ -2,6 +2,8 @@
 
 ## First run
 
+For a portable installation, follow the [archive and installation checks](release.md) before first launch. Keep the data profile separate from the program files.
+
 Choose **Preview dashboard** to see current free and total capacity without configuring the application. Click **Settings** to return to the wizard. Setup requires a monitored local volume, unit, trigger and target. A destination preference is optional. GB uses 1,000,000,000 bytes. Percentage refers to free space as a share of total capacity. Each setting is rounded up to a whole byte. The target must exceed the trigger even after rounding and cannot exceed capacity.
 
 Monitoring starts after saving if enabled. An already low drive may start a metadata investigation immediately. A trigger is inclusive. Once low, the drive stays low until the recovery target is reached. The investigation and alert cooldowns are independent. **Monitoring** controls scheduled checks. **Run investigation** works manually with scheduling off.

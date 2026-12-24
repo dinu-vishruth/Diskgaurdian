@@ -38,3 +38,4 @@ Use fake capacities, a controllable clock, disposable SQLite databases, syntheti
 | 16 · 0.7 | Require an explicit comparison and new approval for finishing or discarding an interrupted temporary copy. Verify preservation of the original, separate receipts and no replay. See [recovery design](partials.md) and [test results](validation.md). |
 | 17 · 0.8 | Navigate indexed folder totals, filter direct or nested files, and ask local questions bound to the current report. See [design and trade-offs](folders.md) and [validation](validation.md). |
 | 18 · 0.9 | Track scheduled checks, pause automatic scans independently of alerts, review local notices and control monitoring from the tray. See [background design](background.md) and [validation](validation.md). |
+| 19 · 0.10 | Integrate release gates, verify source and installed files, bound API inputs and measure repeated history reads. See [distribution decisions](release.md) and [validation](validation.md). |

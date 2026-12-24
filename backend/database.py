@@ -31,6 +31,7 @@ class Store:
     def __init__(self, path):
         self.path = Path(path)
         self.lock = threading.RLock()
+        self.series = {}
         self._log_buffer: list[str] = []
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
@@ -370,6 +371,7 @@ class Store:
                     "DELETE FROM kv WHERE key IN (?,?)",
                     (row["key"], row["key"].replace("cursor_at:", "cursor:")),
                 )
+            self.series.clear()
             if erase:
                 db.execute("DELETE FROM notes")
                 db.execute("DELETE FROM searches")

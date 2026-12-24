@@ -66,15 +66,15 @@ class Settings(Strict):
     )
     interval: int = Field(15, ge=1, le=1440)
     cooldown: int = Field(360, ge=1, le=43200)
-    notifications: bool = True
+    notifications: bool = Field(True, strict=True)
     notify_minutes: int = Field(360, ge=1, le=43200)
     quiet_start: ClockTime | None = None
     quiet_end: ClockTime | None = None
     daily: ClockTime | None = None
-    battery_saver: bool = True
-    monitoring: bool = True
+    battery_saver: bool = Field(True, strict=True)
+    monitoring: bool = Field(True, strict=True)
     startup: bool = Field(False, strict=True)
-    tray: bool = True
+    tray: bool = Field(True, strict=True)
     auto_index_cleanup: bool = Field(False, strict=True)
     retention: int = Field(30, ge=1, le=365)
     scan_entries: int = Field(15000, ge=100, le=100000)
